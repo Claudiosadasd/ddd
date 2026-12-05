@@ -1,0 +1,10 @@
+{
+  "name": "nexora-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Backend próprio da Nexora Auto Pro: API REST (compatível com o cliente atual), autenticação e funções de registo.",
+  "main": "server.js",
+  "scripts": { "start": "node server.js", "test": "node test/run.js" },
+  "dependencies": { "bcryptjs": "^2.4.3", "pg": "^8.11.5" },
+  "engines": { "node": ">=18" }
+}

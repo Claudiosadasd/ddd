@@ -1,0 +1,218 @@
+'use strict';
+// Testes de ponta a ponta contra um servidor já a correr (BASE) e a base de dados (DATABASE_URL).
+const { Pool } = require('pg');
+const BASE = process.env.BASE || 'http://127.0.0.1:3100';
+const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+let pass = 0, fail = 0;
+const ok = (c, m, extra) => { if (c) { pass++; } else { fail++; console.log('  FALHOU:', m, extra !== undefined ? JSON.stringify(extra).slice(0, 300) : ''); } };
+
+async function call(method, path, { token, body, prefer, headers } = {}) {
+  const h = Object.assign({ apikey: 'sb_publishable_x', 'Content-Type': 'application/json' }, headers || {});
+  if (token) h.Authorization = 'Bearer ' + token; else h.Authorization = 'Bearer sb_publishable_x';
+  if (prefer) h.Prefer = prefer;
+  const r = await fetch(BASE + path, { method, headers: h, body: body === undefined ? undefined : JSON.stringify(body) });
+  const t = await r.text(); let j = null; try { j = t ? JSON.parse(t) : null; } catch (e) { j = t; }
+  return { s: r.status, j };
+}
+const login = (email, password) => call('POST', '/auth/v1/token?grant_type=password', { body: { email, password } });
+
+(async () => {
+  await pool.query("truncate auth.users cascade; truncate public.app_secrets, public.rate_limits, public.email_codes, public.valuation_leads, public.partners, public.platform_admins");
+  console.log('registo e login');
+  let r = await call('POST', '/functions/v1/nexora-register', { body: { action: 'register', email: 'A@teste.pt', password: 'Segredo123', full_name: 'Ana', stand_name: 'Stand A' } });
+  ok(r.s === 200 && r.j.confirmed === true, 'register A', r);
+  r = await call('POST', '/functions/v1/nexora-register', { body: { action: 'register', email: 'a@teste.pt', password: 'Segredo123', full_name: 'Ana', stand_name: 'Stand A' } });
+  ok(r.s === 409, 'registo duplicado => 409', r);
+  r = await call('POST', '/functions/v1/nexora-register', { body: { action: 'register', email: 'b@teste.pt', password: 'Segredo456', full_name: 'Bruno', stand_name: 'Stand B' } });
+  ok(r.s === 200, 'register B', r);
+  r = await call('POST', '/functions/v1/nexora-register', { body: { action: 'register', email: 'c@teste.pt', password: 'curta', full_name: 'x', stand_name: 'y' } });
+  ok(r.s === 400, 'password fraca => 400', r);
+  r = await login('a@teste.pt', 'errada');
+  ok(r.s === 400 && /Invalid login/.test(r.j.msg), 'login errado', r);
+  r = await login('a@teste.pt', 'Segredo123');
+  ok(r.s === 200 && r.j.access_token && r.j.refresh_token && r.j.user.user_metadata.stand_name === 'Stand A', 'login A', r);
+  const A = r.j; const tA = A.access_token;
+  const B = (await login('b@teste.pt', 'Segredo456')).j; const tB = B.access_token;
+
+  console.log('perfil, stand e subscrição criados por trigger');
+  r = await call('GET', '/rest/v1/profiles?select=stand_id', { token: tA });
+  ok(r.s === 200 && r.j.length === 1 && r.j[0].stand_id, 'profile A', r);
+  const sA = r.j[0].stand_id; const sB = (await call('GET', '/rest/v1/profiles?select=stand_id', { token: tB })).j[0].stand_id;
+  r = await call('GET', '/rest/v1/subscriptions?select=*', { token: tA });
+  ok(r.s === 200 && r.j.length === 1 && r.j[0].plan === 'free', 'subscrição free de A', r);
+
+  console.log('anon sem acesso a tabelas');
+  r = await call('GET', '/rest/v1/stands?select=*');
+  ok(r.s === 401 || r.s === 403, 'anon não lê stands', r);
+  r = await call('GET', '/rest/v1/app_secrets?select=*', { token: tA });
+  ok(r.s === 403 || r.s === 404, 'authenticated não lê app_secrets', r);
+
+  console.log('stand_data (insert, patch com rev, isolamento)');
+  r = await call('POST', '/rest/v1/stand_data?select=rev', { token: tA, prefer: 'return=representation', body: { stand_id: sA, data: { vehicles: [1, 2], x: 'ç' }, rev: 1 } });
+  ok(r.s === 201 && r.j[0].rev === 1, 'insert stand_data', r);
+  r = await call('PATCH', `/rest/v1/stand_data?select=rev&stand_id=eq.${sA}&rev=eq.1`, { token: tA, prefer: 'return=representation', body: { data: { vehicles: [1, 2, 3] }, rev: 2, updated_at: new Date().toISOString() } });
+  ok(r.s === 200 && r.j.length === 1 && r.j[0].rev === 2, 'patch rev 1->2', r);
+  r = await call('PATCH', `/rest/v1/stand_data?select=rev&stand_id=eq.${sA}&rev=eq.1`, { token: tA, prefer: 'return=representation', body: { rev: 9 } });
+  ok(r.s === 200 && r.j.length === 0, 'patch com rev antigo não altera', r);
+  r = await call('GET', `/rest/v1/stand_data?select=data,rev&stand_id=eq.${sA}`, { token: tA });
+  ok(r.j[0].data.vehicles.length === 3 && r.j[0].rev === 2, 'ler stand_data', r);
+  r = await call('GET', `/rest/v1/stand_data?select=data,rev&stand_id=eq.${sA}`, { token: tB });
+  ok(r.s === 200 && r.j.length === 0, 'B não vê dados de A', r);
+  r = await call('POST', '/rest/v1/stand_data?select=rev', { token: tB, prefer: 'return=representation', body: { stand_id: sA, data: {}, rev: 1 } });
+  ok(r.s === 403 || r.s === 409 || r.s === 401, 'B não escreve em A', r);
+
+  console.log('listings + embeds');
+  r = await call('POST', '/rest/v1/listings', { token: tA, prefer: 'return=minimal', body: { stand_id: sA, vehicle_ref: 'v1', brand: 'BMW', model: '320d', year: 2019, km: 90000, price_cents: 2290000, fuel: 'Diesel' } });
+  ok(r.s === 201, 'insert listing', r);
+  r = await call('POST', '/rest/v1/listings', { token: tA, prefer: 'return=minimal', body: { stand_id: sA, vehicle_ref: 'v1', brand: 'BMW', model: '320d' } });
+  ok(r.s === 409 && /duplicate|unique/.test(r.j.message), 'listing duplicado => 409', r);
+  r = await call('POST', '/rest/v1/listings', { token: tB, prefer: 'return=minimal', body: { stand_id: sA, brand: 'X', model: 'Y' } });
+  ok(r.s === 403, 'B não cria listing em A', r);
+  r = await call('GET', '/rest/v1/listings?select=*,stands(name,city,phone)&order=created_at.desc&limit=500', { token: tB });
+  ok(r.s === 200 && r.j.length === 1 && r.j[0].stands.name === 'Stand A' && r.j[0].brand === 'BMW', 'B vê listing de A com stand embebido', r);
+  const lid = r.j[0].id;
+  r = await call('PATCH', `/rest/v1/listings?id=eq.${lid}`, { token: tB, prefer: 'return=representation', body: { price_cents: 1 } });
+  ok(r.s === 200 && r.j.length === 0, 'B não edita listing de A', r);
+  r = await call('PATCH', `/rest/v1/listings?id=eq.${lid}`, { token: tA, prefer: 'return=representation', body: { price_cents: 2100000, notes: 'ok' } });
+  ok(r.s === 200 && r.j[0].price_cents === 2100000, 'A edita listing', r);
+
+  console.log('mensagens entre stands com embeds nomeados');
+  r = await call('POST', '/rest/v1/messages', { token: tB, prefer: 'return=minimal', body: { from_stand: sB, to_stand: sA, listing_id: lid, body: 'Olá, ainda disponível?' } });
+  ok(r.s === 201, 'B envia mensagem', r);
+  r = await call('POST', '/rest/v1/messages', { token: tB, prefer: 'return=minimal', body: { from_stand: sA, to_stand: sB, body: 'falso remetente' } });
+  ok(r.s === 403, 'B não envia em nome de A', r);
+  r = await call('GET', '/rest/v1/messages?select=id,from_stand,to_stand,listing_id,body,created_at,sender:stands!from_stand(name),receiver:stands!to_stand(name),listing:listings(brand,model,year)&order=created_at.asc', { token: tA });
+  ok(r.s === 200 && r.j.length === 1 && r.j[0].sender.name === 'Stand B' && r.j[0].receiver.name === 'Stand A' && r.j[0].listing.brand === 'BMW', 'A lê mensagem com sender/receiver/listing', r);
+  r = await call('PATCH', `/rest/v1/stands?id=eq.${sA}`, { token: tA, body: { name: 'Stand A Lda', city: 'Porto', phone: '912345678' } });
+  ok(r.s === 204, 'A edita o seu stand', r);
+  r = await call('PATCH', `/rest/v1/stands?id=eq.${sA}`, { token: tB, prefer: 'return=representation', body: { name: 'hack' } });
+  ok(r.s === 200 && r.j.length === 0, 'B não edita stand de A', r);
+  r = await call('PATCH', `/rest/v1/stands?id=eq.${sA}`, { token: tA, body: { created_by: sB } });
+  ok(r.s === 403 || r.s === 400, 'A não altera created_by', r);
+
+  console.log('RPC públicos (anon): chat, stats, lead');
+  r = await call('POST', '/rest/v1/rpc/public_stats', { body: {} });
+  ok(r.s === 200 && r.j.stands === 2, 'public_stats', r);
+  r = await call('POST', '/rest/v1/rpc/chat_start', { body: { p_name: 'Visitante', p_body: 'Preciso de ajuda' } });
+  ok(r.s === 200 && r.j.token, 'chat_start', r);
+  const ctok = r.j.token;
+  r = await call('POST', '/rest/v1/rpc/chat_send', { body: { p_token: ctok, p_body: 'outra' } });
+  ok(r.s === 204 || r.s === 200, 'chat_send', r);
+  r = await call('POST', '/rest/v1/rpc/chat_fetch', { body: { p_token: ctok, p_after: 0 } });
+  ok(r.s === 200 && r.j.messages.length === 2 && r.j.status === 'aberto', 'chat_fetch', r);
+  r = await call('POST', '/rest/v1/rpc/chat_send', { body: { p_token: '00000000-0000-0000-0000-000000000000', p_body: 'x' } });
+  ok(r.s === 400 && /chat não encontrado/.test(r.j.message), 'chat_send token inválido', r);
+  r = await call('POST', '/rest/v1/rpc/submit_valuation_lead', { body: { p_plate: 'AA-11-BB', p_brand: 'BMW', p_model: '320', p_year: 2018, p_km: 100000, p_fuel: 'Diesel', p_cond: 'bom', p_low: 10000, p_high: 12000, p_name: 'João Silva', p_phone: '912345678', p_email: 'j@x.pt', p_consent: true } });
+  ok(r.s === 200 && r.j.ok === true, 'submit_valuation_lead', r);
+  r = await call('GET', '/rest/v1/valuation_leads?select=*', { token: tA });
+  ok(r.s === 200 && r.j.length === 0, 'plano free não vê leads', r);
+
+  console.log('administração');
+  const au = (await pool.query("insert into auth.users(email, encrypted_password, email_confirmed_at) values ('adm@admin.nexora.invalid', $1, now()) returning id", [(await require('bcryptjs').hash('AdminPass1', 10))])).rows[0].id;
+  await pool.query("insert into platform_admins(user_id, username) values ($1, 'adm')", [au]);
+  r = await login('adm@admin.nexora.invalid', 'AdminPass1'); const tAd = r.j.access_token;
+  r = await call('GET', '/rest/v1/platform_admins?select=username', { token: tAd });
+  ok(r.s === 200 && r.j[0].username === 'adm', 'admin identificado', r);
+  r = await call('POST', '/rest/v1/rpc/admin_overview', { token: tAd, body: {} });
+  ok(r.s === 200 && r.j.stands >= 2 && typeof r.j.db_bytes === 'number', 'admin_overview', r);
+  r = await call('POST', '/rest/v1/rpc/admin_overview', { token: tA, body: {} });
+  ok(r.s === 400 && /forbidden/.test(r.j.message), 'admin_overview recusa não-admin', r);
+  r = await call('POST', '/rest/v1/rpc/admin_accounts', { token: tAd, body: {} });
+  ok(r.s === 200 && r.j.length === 3 && r.j[0].owner_email, 'admin_accounts', r);
+  r = await call('POST', '/rest/v1/rpc/is_platform_admin', { token: tAd, body: {} });
+  ok(r.s === 200 && r.j === true, 'is_platform_admin true', r);
+  r = await call('PATCH', `/rest/v1/subscriptions?stand_id=eq.${sA}`, { token: tAd, prefer: 'return=minimal', body: { plan: 'pro_anual', status: 'active', paid_until: '2027-12-01', partner_code: null, discount_pct: 25, notes: null, updated_at: new Date().toISOString() } });
+  ok(r.s === 204, 'admin altera subscrição', r);
+  r = await call('GET', '/rest/v1/valuation_leads?select=*&order=created_at.desc&limit=500', { token: tA });
+  ok(r.s === 200 && r.j.length === 1, 'A (pro) vê leads', r);
+  r = await call('PATCH', `/rest/v1/subscriptions?stand_id=eq.${sB}`, { token: tB, prefer: 'return=representation', body: { plan: 'pro_anual' } });
+  ok(r.s === 200 && r.j.length === 0, 'B não altera a sua subscrição', r);
+  r = await call('POST', '/rest/v1/partners', { token: tAd, prefer: 'return=minimal', body: { name: 'Stand Fundador', code: 'FUNDADOR25', kind: 'stand', discount_pct: 25, months: 12, notes: null } });
+  ok(r.s === 201, 'admin cria parceria', r);
+  r = await call('POST', '/rest/v1/partners', { token: tAd, prefer: 'return=minimal', body: { name: 'Outro', code: 'FUNDADOR25', kind: 'stand' } });
+  ok(r.s === 409 && /duplicate|unique/.test(r.j.message), 'código de parceria duplicado', r);
+  r = await call('GET', '/rest/v1/partners?select=discount_pct,status&code=eq.FUNDADOR25', { token: tAd });
+  ok(r.s === 200 && r.j[0].discount_pct === 25, 'ler parceria por código', r);
+  r = await call('GET', '/rest/v1/partners?select=*', { token: tA });
+  ok(r.s === 200 && r.j.length === 0, 'não-admin não vê parcerias', r);
+  r = await call('GET', '/rest/v1/support_chats?select=*,stands(name)&order=last_msg_at.desc&limit=100', { token: tAd });
+  ok(r.s === 200 && r.j.length === 1 && r.j[0].admin_unread === 2, 'admin lista chats (unread=2)', r);
+  const chatId = r.j[0].id;
+  r = await call('GET', `/rest/v1/support_messages?select=*&chat_id=eq.${chatId}&order=id.asc`, { token: tAd });
+  ok(r.s === 200 && r.j.length === 2 && r.j[0].id < r.j[1].id, 'admin lê mensagens do chat', r);
+  const afterId = r.j[1].id;
+  r = await call('PATCH', `/rest/v1/support_chats?id=eq.${chatId}&admin_unread=gt.0`, { token: tAd, prefer: 'return=minimal', body: { admin_unread: 0 } });
+  ok(r.s === 204, 'admin zera unread', r);
+  r = await call('POST', '/rest/v1/support_messages', { token: tAd, prefer: 'return=minimal', body: { chat_id: chatId, sender: 'suporte', body: 'Olá!' } });
+  ok(r.s === 201, 'admin responde', r);
+  r = await call('POST', '/rest/v1/rpc/chat_fetch', { body: { p_token: ctok, p_after: afterId } });
+  ok(r.s === 200 && r.j.messages.length === 1 && r.j.messages[0].sender === 'suporte', 'visitante recebe resposta', r);
+
+  console.log('tickets');
+  r = await call('POST', '/rest/v1/tickets', { token: tA, prefer: 'return=minimal', body: { stand_id: sA, subject: 'Problema', body: 'Não carrega', priority: 'normal' } });
+  ok(r.s === 201, 'A abre ticket', r);
+  r = await call('POST', '/rest/v1/tickets', { token: tA, prefer: 'return=minimal', body: { stand_id: sB, subject: 'Problema', body: 'x' } });
+  ok(r.s === 403, 'A não abre ticket noutro stand', r);
+  r = await call('GET', '/rest/v1/tickets?select=*,stands(name)&order=created_at.desc&limit=200', { token: tAd });
+  ok(r.s === 200 && r.j.length === 1 && r.j[0].stands.name === 'Stand A Lda', 'admin vê tickets com stand', r);
+  r = await call('PATCH', `/rest/v1/tickets?id=eq.${r.j[0].id}`, { token: tAd, prefer: 'return=minimal', body: { admin_reply: 'Resolvido', status: 'fechado', updated_at: new Date().toISOString() } });
+  ok(r.s === 204, 'admin responde ao ticket', r);
+
+  console.log('refresh, logout, JWT');
+  r = await call('POST', '/auth/v1/token?grant_type=refresh_token', { body: { refresh_token: A.refresh_token } });
+  ok(r.s === 200 && r.j.access_token && r.j.refresh_token !== A.refresh_token, 'refresh token', r);
+  r = await call('POST', '/auth/v1/token?grant_type=refresh_token', { body: { refresh_token: A.refresh_token } });
+  ok(r.s === 400, 'refresh token antigo já não vale', r);
+  r = await call('GET', '/rest/v1/profiles?select=stand_id', { token: tA + 'x' });
+  ok(r.s === 401, 'JWT adulterado => 401', r);
+  r = await call('GET', '/auth/v1/user', { token: tA });
+  ok(r.s === 200 && r.j.email === 'a@teste.pt', 'GET /auth/v1/user', r);
+  r = await call('POST', '/auth/v1/logout', { token: tA, body: {} });
+  ok(r.s === 204, 'logout', r);
+
+  console.log('injeção e validação');
+  r = await call('GET', '/rest/v1/listings?select=*&brand=eq.%27%3Bdrop%20table%20listings%3B--', { token: tA });
+  ok(r.s === 200 && r.j.length === 0, 'valor com aspas é só um valor', r);
+  r = await call('GET', '/rest/v1/listings?select=*&order=brand;drop', { token: tA });
+  ok(r.s === 400, 'order inválido => 400', r);
+  r = await call('GET', '/rest/v1/listings?select=id,brand&nome_inexistente=eq.1', { token: tA });
+  ok(r.s === 400, 'coluna inexistente => 400', r);
+  r = await call('GET', '/rest/v1/pg_user?select=*', { token: tA });
+  ok(r.s === 404, 'tabelas fora de public => 404', r);
+  r = await call('POST', '/rest/v1/rpc/crypt', { token: tA, body: {} });
+  ok(r.s === 404, 'funções não públicas => 404', r);
+
+  console.log('apagar conta (RPC)');
+  r = await call('POST', '/rest/v1/rpc/delete_my_account', { token: (await login('b@teste.pt', 'Segredo456')).j.access_token, body: {} });
+  ok(r.s === 200 && r.j.ok === true, 'delete_my_account', r);
+  r = await login('b@teste.pt', 'Segredo456');
+  ok(r.s === 400, 'conta apagada não entra', r);
+  r = await pool.query('select count(*)::int n from stands where id = $1', [sB]);
+  ok(r.rows[0].n === 0, 'stand apagado', r.rows);
+
+  console.log('registo com código por email (Brevo simulado)');
+  const register = require('../lib/register');
+  const sent = []; const fakeFetch = async (u, o) => { sent.push(JSON.parse(o.body)); return { ok: true, status: 201 }; };
+  await pool.query("insert into app_secrets(k,v) values ('REQUIRE_EMAIL_CODE','1'),('BREVO_API_KEY','k'),('MAIL_SENDER','n@x.pt')");
+  let o = await register.handle(pool, { action: 'register', email: 'novo@teste.pt', password: 'Segredo789', full_name: 'Nuno', stand_name: 'Stand N' }, '1.2.3.4', fakeFetch);
+  ok(o.status === 200 && o.body.ok && !o.body.confirmed && sent.length === 1, 'register envia código', o);
+  const code = (sent[0].subject.match(/(\d{4})$/) || [])[1];
+  ok(!!code, 'código no assunto do email', sent[0] && sent[0].subject);
+  r = await login('novo@teste.pt', 'Segredo789');
+  ok(r.s === 400 && /not confirmed/i.test(r.j.msg), 'sem confirmar não entra', r);
+  o = await register.handle(pool, { action: 'verify', email: 'novo@teste.pt', code: code === '0000' ? '1111' : '0000' }, '1.2.3.4', fakeFetch);
+  ok(o.status === 400 && o.body.wrong, 'código errado', o);
+  o = await register.handle(pool, { action: 'resend', email: 'novo@teste.pt' }, '1.2.3.4', fakeFetch);
+  ok(o.status === 429, 'reenviar logo a seguir => espera', o);
+  o = await register.handle(pool, { action: 'verify', email: 'novo@teste.pt', code }, '1.2.3.4', fakeFetch);
+  ok(o.status === 200 && o.body.ok, 'código certo confirma', o);
+  r = await login('novo@teste.pt', 'Segredo789');
+  ok(r.s === 200, 'depois de confirmar entra', r);
+  o = await register.handle(pool, { action: 'verify', email: 'novo@teste.pt', code }, '1.2.3.4', fakeFetch);
+  ok(o.status === 400 && o.body.expired, 'código já usado', o);
+  for (let i = 0; i < 7; i++) o = await register.handle(pool, { action: 'register', email: 'z' + i + '@teste.pt', password: 'Segredo789', full_name: 'Z', stand_name: 'ZZ' }, '9.9.9.9', fakeFetch);
+  ok(o.status === 429, 'limite de registos por IP', o);
+
+  console.log(`\n${pass} ok, ${fail} falhas`);
+  await pool.end(); process.exit(fail ? 1 : 0);
+})().catch((e) => { console.error('erro nos testes', e); process.exit(2); });
