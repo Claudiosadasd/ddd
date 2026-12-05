@@ -1,5 +1,5 @@
 (function(){
-var SB='https://qpythmevcmyogvertqba.supabase.co',KEY='sb_publishable_RM3iti36Bxgl-gsX26tIoA_yTTImCzq';
+var SB='https://nexora-auto.com',KEY='sb_publishable_RM3iti36Bxgl-gsX26tIoA_yTTImCzq';
 function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}return null}
 function rpc(fn,body){return fetch(SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(r){return r.text().then(function(t){var j=null;try{j=t?JSON.parse(t):null}catch(e){}if(!r.ok)throw new Error((j&&j.message)||'Erro '+r.status);return j})})}
 var css='#nxc-b{position:fixed;right:16px;bottom:16px;z-index:900;width:60px;height:60px;border-radius:50%;background:#2A56E0;color:#fff;border:0;cursor:pointer;box-shadow:0 6px 22px rgba(0,0,0,.32);display:flex;align-items:center;justify-content:center}#nxc-b svg{width:28px;height:28px}'+

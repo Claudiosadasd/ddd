@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src https://qpythmevcmyogvertqba.supabase.co; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src https://nexora-auto.com; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Avalie o seu carro · NEXORA</title>
 <style>
@@ -42,7 +42,7 @@ button{margin-top:16px;width:100%;font:inherit;font-weight:700;color:#fff;backgr
 <script>
 var B={premium:['Audi','BMW','Mercedes-Benz','Volvo','Land Rover','Porsche','Lexus','Mini'],medio:['Volkswagen','Toyota','Skoda','Seat','Cupra','Mazda','Hyundai','Kia','Peugeot','Renault','Ford','Nissan','Honda','Opel','Citroën','Mitsubishi','Suzuki','Jeep'],economico:['Dacia','Fiat','Smart','Alfa Romeo','Outra']};
 var BASE={premium:40000,medio:26000,economico:18000};
-var SB='https://qpythmevcmyogvertqba.supabase.co',KEY='sb_publishable_RM3iti36Bxgl-gsX26tIoA_yTTImCzq';
+var SB='https://nexora-auto.com',KEY='sb_publishable_RM3iti36Bxgl-gsX26tIoA_yTTImCzq';
 var $=function(i){return document.getElementById(i)};
 var all=B.premium.concat(B.medio,B.economico).sort();$('brand').innerHTML='<option value="">Escolha…</option>'+all.map(function(b){return '<option>'+b+'</option>'}).join('');
 function tier(b){return B.premium.indexOf(b)>-1?'premium':B.economico.indexOf(b)>-1?'economico':'medio'}

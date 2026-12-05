@@ -4,7 +4,7 @@
 <script>if(window.top!==window.self){try{window.top.location=window.self.location}catch(e){document.documentElement.style.display="none"}}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; media-src 'self' blob:; frame-src 'self' blob:; connect-src 'self' https://qpythmevcmyogvertqba.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; media-src 'self' blob:; frame-src 'self' blob:; connect-src 'self' https://nexora-auto.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <script>if(top!==self){try{top.location=self.location}catch(e){document.documentElement.style.display='none'}}</script>
 <link rel="icon" href="/favicon.ico" sizes="any">
@@ -3264,7 +3264,7 @@ window.addEventListener('storage',function(e){
 });
 
 /* ---------------- Supabase Auth (REST) ---------------- */
-var SB_URL='https://qpythmevcmyogvertqba.supabase.co',SB_KEY='sb_publishable_RM3iti36Bxgl-gsX26tIoA_yTTImCzq',SB_TOK='nexora-sb-v1';
+var SB_URL='https://nexora-auto.com',SB_KEY='sb_publishable_RM3iti36Bxgl-gsX26tIoA_yTTImCzq',SB_TOK='nexora-sb-v1';
 function sbReq(path,opts){
   opts=opts||{};var h={'apikey':SB_KEY,'Content-Type':'application/json'};if(opts.bearer)h['Authorization']='Bearer '+opts.bearer;if(opts.prefer)h['Prefer']=opts.prefer;
   return fetch(SB_URL+path,{method:opts.method||'POST',headers:h,body:opts.body?JSON.stringify(opts.body):undefined}).then(function(r){return r.json().catch(function(){return {}}).then(function(j){return {ok:r.ok,status:r.status,j:j}})});
@@ -3760,7 +3760,7 @@ ensureDemo().then(function(){
 <script>
 /* Contador real de stands: lê public_stats() na base de dados; se falhar, o selo fica escondido */
 (function(){
-  fetch('https://qpythmevcmyogvertqba.supabase.co/rest/v1/rpc/public_stats',{method:'POST',headers:{apikey:'sb_publishable_RM3iti36Bxgl-gsX26tIoA_yTTImCzq','Content-Type':'application/json'},body:'{}'})
+  fetch('https://nexora-auto.com/rest/v1/rpc/public_stats',{method:'POST',headers:{apikey:'sb_publishable_RM3iti36Bxgl-gsX26tIoA_yTTImCzq','Content-Type':'application/json'},body:'{}'})
   .then(function(r){return r.ok?r.json():null}).then(function(d){
     var n=d&&Number(d.stands);if(!(n>0))return;
     document.getElementById('proofN').textContent=n;
