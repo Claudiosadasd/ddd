@@ -3468,6 +3468,7 @@ document.getElementById('formCode').addEventListener('submit',function(ev){
 
 
 /* ---------------- intro vídeo ---------------- */
+function introOnce(){try{if(sessionStorage.getItem('nxIntro'))return;sessionStorage.setItem('nxIntro','1')}catch(e){}showIntro()}
 function showIntro(){
   try{
     var gateEl=document.getElementById('authGate');
@@ -3784,8 +3785,8 @@ function pkSave(blob,name){
 document.body.classList.add('locked');
 ensureDemo().then(function(){
   var em=getSession(),acc=em&&getAccounts().find(function(x){return x.email===em});
-  if(acc)enterApp(acc,false);else{showAuth('login');}
-}).catch(function(){showAuth('login');document.getElementById('loginErr').textContent='Não foi possível iniciar a aplicação neste navegador.'});
+  if(acc)enterApp(acc,false);else{showAuth('login');introOnce();}
+}).catch(function(){showAuth('login');introOnce();document.getElementById('loginErr').textContent='Não foi possível iniciar a aplicação neste navegador.'});
 })();
 
 (function(){var h=location.hash||'';if(!/error_description=|type=signup|type=recovery|access_token=/.test(h))return;
