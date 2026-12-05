@@ -138,8 +138,13 @@ create table public.subscriptions (
   partner_code text,
   discount_pct integer not null default 0 check (discount_pct >= 0 and discount_pct <= 100),
   notes text check (char_length(notes) <= 500),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  stripe_customer_id text,
+  stripe_subscription_id text,
+  stripe_mode text check (stripe_mode is null or stripe_mode in ('subscription','payment'))
 );
+create index subscriptions_stripe_sub_idx on public.subscriptions(stripe_subscription_id) where stripe_subscription_id is not null;
+create table public.stripe_events (id text primary key, type text not null, created_at timestamptz not null default now());
 
 create table public.support_chats (
   id uuid primary key default gen_random_uuid(),
@@ -366,6 +371,7 @@ alter table public.subscriptions enable row level security;
 alter table public.support_chats enable row level security;
 alter table public.support_messages enable row level security;
 alter table public.tickets enable row level security;
+alter table public.stripe_events enable row level security;
 alter table public.valuation_leads enable row level security;
 
 create policy listings_delete on public.listings for delete to authenticated using (stand_id = (select private.my_stand_id()));

@@ -6,6 +6,7 @@ const jwt = require('./lib/jwt');
 const rest = require('./lib/rest');
 const authLib = require('./lib/auth');
 const register = require('./lib/register');
+const stripe = require('./lib/stripe');
 
 const PORT = parseInt(process.env.PORT || '3000', 10);
 const HOST = process.env.HOST || '127.0.0.1';
@@ -37,6 +38,15 @@ function readBody(req, limit) {
     const chunks = []; let n = 0;
     req.on('data', (c) => { n += c.length; if (n > limit) { reject(new rest.HttpErr(413, 'PGRST000', 'Pedido demasiado grande')); req.destroy(); } else chunks.push(c); });
     req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
+    req.on('error', reject);
+  });
+}
+
+function readRaw(req, limit) {
+  return new Promise((resolve, reject) => {
+    const chunks = []; let n = 0;
+    req.on('data', (c) => { n += c.length; if (n > limit) { reject(new rest.HttpErr(413, 'PGRST000', 'Pedido demasiado grande')); req.destroy(); } else chunks.push(c); });
+    req.on('end', () => resolve(Buffer.concat(chunks)));
     req.on('error', reject);
   });
 }
@@ -114,6 +124,20 @@ async function route(req, res) {
     const out = await register.handle(pool, b, clientIp(req), fetch);
     return send(res, out.status, out.body);
   }
+  if (p === '/functions/v1/stripe-webhook') {
+    if (req.method !== 'POST') return send(res, 405, { error: 'Método inválido.' });
+    const raw = await readRaw(req, 1024 * 1024);
+    const out = await stripe.webhook(pool, raw, req.headers['stripe-signature']);
+    return send(res, out.status, out.body);
+  }
+  if (p === '/functions/v1/stripe-checkout' || p === '/functions/v1/stripe-portal') {
+    if (req.method !== 'POST') return send(res, 405, { error: 'Método inválido.' });
+    const a = identify(req);
+    if (a.expired || a.invalid || a.role !== 'authenticated') return send(res, 401, { error: 'Sessão inválida. Entra novamente.' });
+    let b = {}; try { b = JSON.parse((await readBody(req, 4000)) || '{}'); } catch (e) { return send(res, 400, { error: 'Pedido inválido.' }); }
+    const out = p.endsWith('checkout') ? await stripe.checkout(pool, a.claims, b) : await stripe.portal(pool, a.claims);
+    return send(res, out.status, out.body);
+  }
   if (p === '/functions/v1/admin-ai') {
     if (req.method !== 'POST') return send(res, 405, { message: 'Método inválido' });
     let b = {}; try { b = JSON.parse((await readBody(req, 20000)) || '{}'); } catch (e) {}
@@ -180,5 +204,7 @@ async function startListener() {
   catalog = await rest.loadCatalog(pool);
   server.listen(PORT, HOST, () => console.log(`Nexora server em ${HOST}:${PORT} (${Object.keys(catalog.tables).length} tabelas, ${Object.keys(catalog.functions).length} funções)`));
   startListener().catch((e) => console.error('listener', e.message));
+  const sweepStripe = () => stripe.sweep(pool).then((n) => { if (n) console.log('planos MB WAY expirados:', n); }).catch((e) => console.error('sweep', e.message));
+  sweepStripe(); setInterval(sweepStripe, 3600 * 1000).unref();
   setInterval(() => pool.query("delete from auth.refresh_tokens where created_at < now() - interval '90 days'").catch(() => {}), 6 * 3600 * 1000).unref();
 })().catch((e) => { console.error('arranque falhou:', e.message); process.exit(1); });
