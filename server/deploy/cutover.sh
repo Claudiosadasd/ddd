@@ -18,7 +18,7 @@ echo "==> 1/5 Cópia de segurança da base atual da VPS"
 echo "==> 2/5 A descarregar os dados do Supabase"
 DUMP="$(mktemp /tmp/nexora-export.XXXXXX)"; chmod 600 "$DUMP"; chown nexora "$DUMP"
 trap 'shred -u "$DUMP" 2>/dev/null || rm -f "$DUMP"' EXIT
-curl -fsS --max-time 120 "$URL" -o "$DUMP"
+runuser -u nexora -- curl -fsS --max-time 120 "$URL" -o "$DUMP"
 runuser -u nexora -- node -e "const d=JSON.parse(require('fs').readFileSync('$DUMP','utf8'));console.log('    utilizadores:',d.users.length,'| stands:',d.stands.length,'| dados de stands:',d.stand_data.length)"
 
 echo "==> 3/5 A importar para a base da VPS"
