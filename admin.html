@@ -106,7 +106,7 @@ $('f').addEventListener('submit',function(e){
 });
 $('out').onclick=logout;
 
-var TABS=[['resumo','Resumo'],['contas','Contas'],['servidor','Servidor'],['chat','Chat'],['tickets','Tickets'],['parcerias','Parcerias'],['ia','Assistente IA']];
+var TABS=[['resumo','Resumo'],['contas','Contas'],['servidor','VPS'],['opinioes','Opiniões'],['chat','Chat'],['tickets','Tickets'],['parcerias','Parcerias'],['ia','Assistente IA']];
 function start(){
   $('login').classList.add('hide');$('app').classList.remove('hide');$('who').textContent=S.username;
   $('nav').innerHTML=TABS.map(function(t){return '<button data-t="'+t[0]+'">'+t[1]+'</button>'}).join('');
@@ -117,7 +117,7 @@ function render(){
   clearInterval(DATA.ci);DATA.cur=null;
   [].forEach.call($('nav').children,function(b){b.classList.toggle('on',b.getAttribute('data-t')===TAB)});
   $('main').innerHTML='<p class="muted">A carregar…</p>';
-  var f={resumo:vResumo,contas:vContas,servidor:vServidor,tickets:vTickets,chat:vChat,parcerias:vParcerias,ia:vIA}[TAB];
+  var f={resumo:vResumo,contas:vContas,servidor:vServidor,opinioes:vOpinioes,tickets:vTickets,chat:vChat,parcerias:vParcerias,ia:vIA}[TAB];
   Promise.resolve(f()).catch(function(er){if(er.status===401){logout();return}$('main').innerHTML='<div class="card err">'+esc(er.message)+'</div>'});
 }
 function ov(){return call('/rest/v1/rpc/admin_overview',{method:'POST',body:{}})}
@@ -165,12 +165,38 @@ function editAcc(id){
   $('ed').scrollIntoView({behavior:'smooth'});
 }
 
-function vServidor(){return ov().then(function(o){
-  var pct=Math.min(100,o.db_bytes/o.db_limit_bytes*100);
-  $('main').innerHTML='<h2>Servidor e recursos</h2><div class="card"><h3>Disco da base de dados</h3><div class="bar"><i style="width:'+pct.toFixed(1)+'%;background:'+(pct>80?'var(--bad)':'var(--accent)')+'"></i></div><p><b>'+mb(o.db_bytes)+'</b> usados de '+mb(o.db_limit_bytes)+' (limite do plano gratuito do Supabase) · '+pct.toFixed(1)+'%</p></div>'+
-   '<div class="grid">'+kpi(o.connections,'Ligações à base de dados')+kpi(o.active_queries,'Consultas ativas agora')+'</div>'+
-   '<div class="card" style="margin-top:12px"><h3>Maiores tabelas</h3><table>'+o.tables.slice(0,8).map(function(t){return '<tr><td>'+esc(t.name)+'</td><td>'+mb(t.bytes)+'</td></tr>'}).join('')+'</table></div>'+
-   '<div class="card"><h3>CPU e memória da máquina</h3><p class="muted">O site está alojado como site estático (Render) e a base de dados no Supabase, ambos serviços geridos, por isso não existe uma “máquina” nossa para medir diretamente a partir desta página. A percentagem de CPU e memória só se vê nos painéis dos próprios serviços (Supabase → Reports; Render → Metrics). Aqui mostramos o que é real e medível: disco da base de dados, ligações e consultas ativas.</p></div>';
+function gb(b){return b==null?'—':b>=1073741824?(b/1073741824).toFixed(1)+' GB':(b/1048576).toFixed(0)+' MB'}
+function dur(sec){var d=Math.floor(sec/86400),h=Math.floor(sec%86400/3600),m=Math.floor(sec%3600/60);return (d?d+'d ':'')+h+'h '+m+'m'}
+function barx(pc){pc=Math.max(0,Math.min(100,pc||0));return '<div class="bar"><i style="width:'+pc.toFixed(1)+'%;background:'+(pc>85?'var(--bad)':pc>70?'var(--warn,#f79009)':'var(--accent)')+'"></i></div>'}
+function vServidor(){
+  var busy=false,t0;
+  function tick(){
+    if(busy||TAB!=='servidor')return;busy=true;t0=Date.now();
+    call('/functions/v1/vps-status').then(function(v){
+      var rtt=Date.now()-t0,m=v.mem||{},d=v.disk||{},dd=v.disk_data,db=v.db||{},n=v.net||{};
+      var mp=m.total?(m.total-m.available)/m.total*100:0,dp=d.total?d.used/d.total*100:0;
+      var sv=Object.keys(v.services||{}).map(function(k){var a=v.services[k]==='active';return '<tr><td>'+esc(k)+'</td><td><span class="pill '+(a?'good':'warn')+'">'+(a?'ativo':esc(v.services[k]))+'</span></td></tr>'}).join('');
+      $('main').innerHTML='<h2>VPS PTISP · <span class="pill good">online</span> <small class="muted">atualiza a cada 2 s · '+new Date(v.at).toLocaleTimeString('pt-PT')+'</small></h2>'+
+       '<div class="grid">'+kpi(rtt+' ms','Latência até à VPS')+kpi(v.cpu_pct==null?'—':v.cpu_pct.toFixed(0)+'%','CPU ('+v.cpu_count+' núcleos)')+kpi(mp.toFixed(0)+'%','Memória usada')+kpi(dp.toFixed(0)+'%','Disco usado')+kpi(dur(v.uptime_s),'Ligada há')+kpi((db.ok?db.latency_ms+' ms':'ERRO'),'Base de dados')+'</div>'+
+       '<div class="card"><h3>Disco</h3>'+barx(dp)+'<p><b>'+gb(d.used)+'</b> usados de '+gb(d.total)+' · livre '+gb(d.total-d.used)+'</p>'+(dd&&dd.total&&dd.total!==d.total?'<p class="muted">Dados PostgreSQL: '+gb(dd.used)+' / '+gb(dd.total)+'</p>':'')+'</div>'+
+       '<div class="card"><h3>Memória RAM</h3>'+barx(mp)+'<p><b>'+gb(m.total-m.available)+'</b> de '+gb(m.total)+' · disponível '+gb(m.available)+(m.swap_total?' · swap '+gb(m.swap_used)+'/'+gb(m.swap_total):'')+'</p></div>'+
+       '<div class="card"><h3>Máquina</h3><table><tr><td>Sistema</td><td>'+esc(v.os)+' · kernel '+esc(v.kernel)+'</td></tr><tr><td>Nome</td><td>'+esc(v.host)+'</td></tr><tr><td>Carga (1/5/15 min)</td><td>'+(v.load||[]).join(' / ')+'</td></tr><tr><td>Rede (agora)</td><td>'+(n.rx_bps==null?'a medir…':'↓ '+gb(n.rx_bps)+'/s · ↑ '+gb(n.tx_bps)+'/s')+'</td></tr><tr><td>Node.js / API</td><td>'+esc(v.node)+' · API ligada há '+dur(v.api.uptime_s)+' · '+gb(v.api.rss)+' RAM</td></tr>'+(v.cert?'<tr><td>Certificado HTTPS</td><td>expira em '+v.cert.days_left+' dias ('+esc(v.cert.expires.slice(0,10))+')</td></tr>':'')+'</table></div>'+
+       '<div class="card"><h3>Base de dados PostgreSQL</h3><table><tr><td>Tamanho</td><td>'+gb(db.size_bytes)+'</td></tr><tr><td>Ligações</td><td>'+db.connections+' / '+db.max_connections+' ('+db.active+' ativas)</td></tr><tr><td>Contas / stands</td><td>'+db.users+' / '+db.stands+'</td></tr></table></div>'+
+       '<div class="card"><h3>Serviços</h3><table>'+sv+'</table></div>';
+    }).catch(function(er){if(er.status===401||er.status===403){$('main').innerHTML='<div class="card err">Sem permissão.</div>';return}
+      $('main').innerHTML='<h2>VPS PTISP · <span class="pill warn">sem resposta</span></h2><div class="card err">'+esc(er.message)+' — a tentar de novo…</div>'}).then(function(){busy=false});
+  }
+  tick();DATA.ci=setInterval(tick,2000);
+}
+function vOpinioes(){return call('/functions/v1/reviews-admin').then(function(r){
+  var st={pending:'warn',approved:'good',rejected:'bad'},tx={pending:'pendente',approved:'aprovada',rejected:'rejeitada'};
+  $('main').innerHTML='<h2>Opiniões dos clientes ('+r.items.filter(function(x){return x.status==='pending'}).length+' por validar)</h2><div class="card scroll"><table><tr><th>Data</th><th>Nome</th><th>★</th><th>Opinião</th><th>Estado</th><th></th></tr>'+
+   r.items.map(function(x){return '<tr><td>'+dt(x.created_at)+'</td><td>'+esc(x.name)+(x.stand?'<br><small class="muted">'+esc(x.stand)+'</small>':'')+'</td><td>'+x.stars+'</td><td>'+esc(x.body)+'</td><td><span class="pill '+st[x.status]+'">'+tx[x.status]+'</span></td><td>'+
+    (x.status!=='approved'?'<button class="btn" data-rv="approve" data-id="'+x.id+'">Aprovar</button> ':'')+(x.status!=='rejected'?'<button class="btn sec" data-rv="reject" data-id="'+x.id+'">Rejeitar</button> ':'')+'<button class="btn sec" data-rv="delete" data-id="'+x.id+'">Apagar</button></td></tr>'}).join('')+
+   (r.items.length?'':'<tr><td colspan="6" class="muted">Ainda não há opiniões.</td></tr>')+'</table></div>';
+  $('main').onclick=function(e){var a=e.target.getAttribute&&e.target.getAttribute('data-rv');if(!a)return;
+    if(a==='delete'&&!confirm('Apagar esta opinião de vez?'))return;
+    call('/functions/v1/reviews-admin',{method:'POST',body:{id:+e.target.getAttribute('data-id'),action:a}}).then(vOpinioes).catch(function(er){alert(er.message)})};
 })}
 
 var TS={aberto:'warn',em_curso:'warn',fechado:'good'};
