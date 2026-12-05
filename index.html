@@ -1840,7 +1840,6 @@ var BILL={mensal:{n:'Mensal',total:19.90,months:1,per:'mês'},trimestral:{n:'Tri
 function eur(v){return v.toFixed(2).replace('.',',')+' €'}
 function curBill(){return BILL[STORE.billing]?STORE.billing:'mensal'}
 function billLabel(){var b=BILL[curBill()];return eur(b.total)+'/'+b.per+(b.off?' (−'+b.off+'%)':'')}
-var STRIPE_LINKS={cartao:{mensal:'https://buy.stripe.com/test_6oUeVe3rugmjfImdJDfnO01',trimestral:'https://buy.stripe.com/test_7sY14obY07PN67McFzfnO02',anual:'https://buy.stripe.com/test_7sYdRa8LOeebgMq493fnO03'},mbway:{mensal:'https://buy.stripe.com/test_dRmfZid248TRgMqeNHfnO04',trimestral:'https://buy.stripe.com/test_6oU3cw0fi5HF67M5d7fnO05',anual:'https://buy.stripe.com/test_00wdRa0fi9XV9jY0WRfnO06'}};
 var selBill=null,checkout=false,payMethod='cartao';
 var METHODS={cartao:['Cartão (subscrição automática)','Renova sozinha no fim de cada período. O cartão é introduzido na página segura do Stripe.'],mbway:['MB WAY (pagamento do período)','Pagas o período escolhido de uma só vez por MB WAY e renovas quando terminar.']};
 function plansHtml(inPlanos){
@@ -1848,25 +1847,21 @@ function plansHtml(inPlanos){
   return '<div class="plan-grid">'+Object.keys(BILL).map(function(k){var b=BILL[k],m=b.total/b.months,on=pro&&cur===k,sel=selBill===k;
     return '<div class="plan-card'+(on?' on':'')+(k==='anual'?' best':'')+(sel?' sel':'')+'">'+(k==='anual'?'<span class="plan-tag">Melhor valor</span>':(k==='trimestral'?'<span class="plan-tag alt">Poupa 10%</span>':''))+'<h4>'+b.n+'</h4><div class="plan-price">'+eur(b.total)+'<small>/'+b.per+'</small></div><div class="plan-sub">'+(b.off?eur(m)+'/mês · poupas '+eur(19.90*b.months-b.total)+' ('+b.off+'%)':'Sem fidelização')+'</div>'+'<ul class="plan-ul"><li>Viaturas ilimitadas</li><li>Vendedores ilimitados</li><li>30 GB de anexos</li></ul>'+(on?'<span class="pill good">Plano atual</span>':'<button class="btn '+(sel?'btn-ghost':'btn-primary')+'" data-billing="'+k+'">'+(sel?'✓ Selecionado':'Escolher')+'</button>')+'</div>'}).join('')+'</div>'+(inPlanos&&selBill&&!(pro&&cur===selBill)?'<div class="buy-bar"><div><b>Plano Pro '+BILL[selBill].n.toLowerCase()+'</b><span>'+eur(BILL[selBill].total)+' · '+(BILL[selBill].months>1?eur(BILL[selBill].total/BILL[selBill].months)+'/mês':'renovação mensal')+'</span></div><button class="btn btn-primary" data-buy>Comprar</button></div>':'')+'';
 }
-function stripeUrl(email){
-  var ref=String((CUR_ACC&&CUR_ACC.id)||'nexora').replace(/[^A-Za-z0-9_-]/g,'').slice(0,100);
-  return STRIPE_LINKS[payMethod][selBill]+'?client_reference_id='+encodeURIComponent(ref)+(email?'&prefilled_email='+encodeURIComponent(email):'');
-}
 function checkoutHtml(){
   var b=BILL[selBill],tot=b.total,og=STORE.org||{},m=me();
   var mt=Object.keys(METHODS).map(function(k){return '<label class="pay-opt'+(payMethod===k?' on':'')+'"><input type="radio" name="paym" value="'+k+'" data-paym="'+k+'"'+(payMethod===k?' checked':'')+'><span>'+METHODS[k][0]+'</span></label>'}).join('');
   return '<div class="checkout"><div class="co-main">'
    +'<h4>1. Dados</h4><div class="co-grid"><label>Nome<input id="coName" value="'+escapeHtml(m.name||'')+'"></label><label>Email<input id="coEmail" type="email" value="'+escapeHtml(m.email||'')+'"></label><label class="full">Nome da empresa<input id="coCompany" value="'+escapeHtml(og.name||'')+'"></label></div>'
    +'<h4>2. Método de pagamento</h4><div class="pay-opts">'+mt+'</div><p class="note">'+METHODS[payMethod][1]+'</p>'
-   +'<div class="stripe-box"><a class="btn btn-primary" id="coStripe" href="'+escapeHtml(stripeUrl(m.email||''))+'" target="_blank" rel="noopener noreferrer">Pagar '+eur(tot)+' ↗</a><p>Pagamento seguro processado pelo Stripe. Depois de pagar, volta aqui e carrega em "Já paguei — ativar plano".</p></div>'
+   +'<div class="stripe-box">'+(isDemoAcc()?'<p>Conta demo: o pagamento é simulado e não passa pelo Stripe. Carrega em "Ativar plano (demo)".</p>':'<button class="btn btn-primary" id="coStripe" data-stripe-go>Pagar '+eur(tot)+' com Stripe</button><p>Vais para a página segura do Stripe para pagar'+(payMethod==='mbway'?' por MB WAY (aprovas o pagamento na app MB WAY)':' com cartão')+'. O plano Pro fica ativo automaticamente assim que o Stripe confirmar o pagamento.</p>')+'</div>'
    +'<label class="chk" style="margin-top:12px"><input type="checkbox" id="coTerms"><span>Li e aceito os Termos e Condições.</span></label></div>'
-   +'<aside class="co-side"><h4>Resumo</h4><div class="report-row"><span>Plano Pro '+b.n.toLowerCase()+'</span><span>'+eur(b.total)+'</span></div>'+(b.off?'<div class="report-row"><span>Desconto incluído</span><span>−'+b.off+'%</span></div>':'')+'<div class="report-row total"><span>Total</span><span>'+eur(tot)+'</span></div><p class="note">'+(b.months>1?'Equivale a '+eur(b.total/b.months)+'/mês.':(payMethod==='mbway'?'Pagamento de 1 mês.':'Renovação mensal.'))+'</p><button class="btn btn-primary" style="width:100%" data-pay>Já paguei — ativar plano</button><button class="btn btn-ghost" style="width:100%;margin-top:8px" data-co-back>Voltar aos planos</button></aside></div>';
+   +'<aside class="co-side"><h4>Resumo</h4><div class="report-row"><span>Plano Pro '+b.n.toLowerCase()+'</span><span>'+eur(b.total)+'</span></div>'+(b.off?'<div class="report-row"><span>Desconto incluído</span><span>−'+b.off+'%</span></div>':'')+'<div class="report-row total"><span>Total</span><span>'+eur(tot)+'</span></div><p class="note">'+(b.months>1?'Equivale a '+eur(b.total/b.months)+'/mês.':(payMethod==='mbway'?'Pagamento de 1 mês.':'Renovação mensal.'))+'</p>'+(isDemoAcc()?'<button class="btn btn-primary" style="width:100%" data-pay>Ativar plano (demo)</button>':'')+'<button class="btn btn-ghost" style="width:100%;margin-top:8px" data-co-back>Voltar aos planos</button></aside></div>';
 }
 function renderPlanos(){
   var pb=document.getElementById('planosBody');if(!pb)return;
   var sub=STORE.sub,pro=STORE.plan==='pro';
   var h=checkout&&selBill?checkoutHtml():plansHtml(true);
-  if(!checkout&&pro&&sub)h='<div class="sub-now"><b>Subscrição ativa</b> · Pro '+BILL[curBill()].n.toLowerCase()+' · '+eur(sub.total)+' · '+(METHODS[sub.method]?METHODS[sub.method][0]:'')+' · renova a '+sub.renews+'</div>'+h;
+  if(!checkout&&pro&&sub)h='<div class="sub-now"><b>'+(sub.status==='unpaid'?'Pagamento em atraso':'Subscrição ativa')+'</b> · Pro '+BILL[curBill()].n.toLowerCase()+' · '+eur(sub.total)+' · '+(METHODS[sub.method]?METHODS[sub.method][0]:'')+(sub.renews?(sub.method==='mbway'&&sub.stripe?' · válido até '+sub.renews:' · renova a '+sub.renews):'')+(sub.stripe&&sub.method==='cartao'?' <button class="btn btn-ghost" style="margin-left:10px" data-stripe-portal>Gerir subscrição e faturas</button>':'')+'</div>'+h;
   pb.innerHTML=h;document.getElementById('planosBadge').innerHTML=document.getElementById('planBadge').innerHTML;
   var t=document.querySelector('#v-planos .view-head h1');if(t)t.textContent=checkout?'Pagamento':'Atualizar plano';
 }
@@ -2253,6 +2248,64 @@ function sbAuth(path,opts){
     return sbReq(path,Object.assign({},opts,{bearer:t}));
   });
 }
+/* ---- Stripe: o plano vem do servidor (tabela subscriptions); o cliente só abre o checkout e mostra o estado ---- */
+var SUBPLAN=null;
+function isDemoAcc(){return !!(CUR_ACC&&CUR_ACC.demo)}
+function applyServerPlan(){
+  if(!SUBPLAN||!STORE||isDemoAcc()||!isCloud())return false;
+  var s=SUBPLAN,pro=!!(s.plan&&s.plan!=='free'&&s.status!=='cancelled'),k=pro?String(s.plan).replace('pro_',''):null;
+  if(pro&&!BILL[k])return false;
+  var before=STORE.plan+'|'+STORE.billing+'|'+(STORE.sub?STORE.sub.status+STORE.sub.renews:'');
+  STORE.plan=pro?'pro':'free';
+  if(pro){var d=s.paid_until?new Date(s.paid_until+'T12:00:00'):null;STORE.billing=k;STORE.sub={total:BILL[k].total,method:s.stripe_mode==='payment'?'mbway':'cartao',renews:d?d.toLocaleDateString('pt-PT'):'',stripe:true,status:s.status};}
+  else STORE.sub=null;
+  return before!==(STORE.plan+'|'+STORE.billing+'|'+(STORE.sub?STORE.sub.status+STORE.sub.renews:''));
+}
+function syncPlan(){
+  if(!isCloud()||isDemoAcc())return Promise.resolve(false);
+  return mkEnsureStand().then(function(sid){
+    if(!sid)return false;
+    return sbAuth('/rest/v1/subscriptions?select=plan,status,paid_until,stripe_mode&stand_id=eq.'+sid,{method:'GET'}).then(function(r){
+      var row=r.ok&&r.j&&r.j[0];if(!row)return false;
+      SUBPLAN=row;var ch=applyServerPlan();
+      if(ch){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(STORE))}catch(e){}renderAll();}
+      return ch;
+    });
+  }).catch(function(){return false});
+}
+function stripeUrlOk(u){return /^https:\/\/(checkout|billing)\.stripe\.com\//.test(String(u||''))}
+function stripeGo(btn){
+  var cn=document.getElementById('coName').value.trim(),cem=document.getElementById('coEmail').value.trim(),cco=document.getElementById('coCompany').value.trim();
+  if(!cn){toast('Indica o teu nome.','err');return;}
+  if(!/^\S+@\S+\.\S+$/.test(cem)){toast('Indica um email válido.','err');return;}
+  if(!cco){toast('Indica o nome da empresa.','err');return;}
+  if(!document.getElementById('coTerms').checked){toast('Aceita os Termos e Condições para continuar.','err');return;}
+  if(!selBill)return;
+  var old=btn.textContent;btn.disabled=true;btn.textContent='A abrir o Stripe…';
+  var undo=function(m){btn.disabled=false;btn.textContent=old;toast(m,'err')};
+  sbAuth('/functions/v1/stripe-checkout',{body:{billing:selBill,method:payMethod}}).then(function(r){
+    if(r.ok&&stripeUrlOk(r.j&&r.j.url)){location.href=r.j.url;return;}
+    undo((r.j&&(r.j.error||r.j.message))||'Não foi possível abrir o pagamento.');
+  }).catch(function(){undo('Sem ligação ao servidor. Tenta novamente.')});
+}
+function stripePortal(btn){
+  if(btn){btn.disabled=true;}
+  sbAuth('/functions/v1/stripe-portal',{body:{}}).then(function(r){
+    if(r.ok&&stripeUrlOk(r.j&&r.j.url)){location.href=r.j.url;return;}
+    if(btn)btn.disabled=false;toast((r.j&&(r.j.error||r.j.message))||'O portal de faturas não está disponível.','err');
+  }).catch(function(){if(btn)btn.disabled=false;toast('Sem ligação ao servidor.','err')});
+}
+function stripeReturn(){
+  var m=/[?&]stripe=(ok|cancel)/.exec(location.search||'');if(!m)return;
+  try{history.replaceState(null,'',location.pathname+(location.hash||'#planos'))}catch(e){}
+  if(m[1]==='cancel'){toast('Pagamento cancelado. Não foi cobrado nada.','warn');return;}
+  toast('A confirmar o pagamento com o Stripe…','ok');var n=0;
+  (function tick(){syncPlan().then(function(){
+    if(STORE&&STORE.plan==='pro'){toast('Pagamento confirmado · plano Pro ativo.','ok');renderAll();return;}
+    if(++n<30)setTimeout(tick,3000);else toast('O pagamento ainda não foi confirmado. Se já pagaste, o plano ativa-se em poucos minutos; caso contrário contacta o suporte.','warn');
+  })})();
+}
+setInterval(function(){if(CUR_ACC&&isCloud()&&!document.hidden)syncPlan()},300000);
 var MKC={items:[],loaded:false,loading:false,stand:null},ALC={items:[],loaded:false,loading:false};
 function mkEnsureStand(){
   if(MKC.stand)return Promise.resolve(MKC.stand);
@@ -2309,7 +2362,7 @@ function cloudPull(mergeMode){
       var meId=STORE&&STORE.me;STORE=row.data;STORE.org=STORE.org||{name:CUR_ACC.stand,city:''};STORE.audit=STORE.audit||[];
       var ow=(STORE.sellers||[]).find(function(x){return x.role==='owner'});STORE.me=meId&&(STORE.sellers||[]).some(function(z){return z.id===meId})?meId:(ow?ow.id:STORE.me);
       CS.rev=row.rev;CS.ready=true;LOADED_REV=STORE._rev||0;
-      try{localStorage.setItem(STORAGE_KEY,JSON.stringify(STORE))}catch(e){}
+      applyServerPlan();try{localStorage.setItem(STORAGE_KEY,JSON.stringify(STORE))}catch(e){}
       ensureFeat();if(!document.getElementById('modalRoot').innerHTML)renderAll();
     });
   }).catch(function(){CS.ready=true});
@@ -2482,8 +2535,10 @@ document.addEventListener('click',function(e){
   if(e.target.closest('[data-buy]')){if(selBill){checkout=true;renderPlanos();window.scrollTo(0,0);}return;}
   if(e.target.closest('[data-co-back]')){checkout=false;renderPlanos();return;}
   var pm=e.target.closest('[data-paym]');if(pm){payMethod=pm.getAttribute('data-paym');renderPlanos();return;}
+  if(e.target.closest('[data-stripe-go]')){stripeGo(e.target.closest('[data-stripe-go]'));return;}
+  if(e.target.closest('[data-stripe-portal]')){stripePortal(e.target.closest('[data-stripe-portal]'));return;}
   if(e.target.closest('[data-pay]')){
-    if(!CUR_ACC||!CUR_ACC.demo){toast('A ativação do plano Pro depende da confirmação do pagamento pelo Stripe, que ainda não está ligada a este site. Contacta o suporte Nexora.','err');return;}
+    if(!isDemoAcc()){toast('Usa o botão "Pagar com Stripe": o plano ativa-se sozinho quando o pagamento for confirmado.','err');return;}
     var cn=document.getElementById('coName').value.trim(),cem=document.getElementById('coEmail').value.trim(),cco=document.getElementById('coCompany').value.trim();
     if(!cn){toast('Indica o teu nome.','err');return;}
     if(!/^\S+@\S+\.\S+$/.test(cem)){toast('Indica um email válido.','err');return;}
@@ -2493,7 +2548,7 @@ document.addEventListener('click',function(e){
     STORE.plan='pro';STORE.billing=selBill;STORE.sub={total:tot,method:payMethod,renews:d.toLocaleDateString('pt-PT'),name:cn,company:cco,email:cem};
     notify('O plano do stand foi alterado para Pro '+bb.n.toLowerCase()+'','sellers',{link:'view:planos'});audit('Compra do plano PRO '+bb.n.toUpperCase()+' · '+eur(tot));save();checkout=false;selBill=null;toast('Plano Pro '+bb.n.toLowerCase()+' ativo.','ok');renderAll();return;
   }
-  var tp=e.target.closest('[data-toggle-plan]');if(tp){var to=STORE.plan==='pro'?'free':'pro';if(to==='pro'&&(!CUR_ACC||!CUR_ACC.demo)){toast('Só é possível subir para o plano Pro depois de o pagamento ser confirmado pelo Stripe.','err');return;}askConfirm('Mudar para o plano '+(to==='pro'?'Pro ('+billLabel()+', até 50 viaturas e 15 vendedores)':'Free (até 10 viaturas e 2 vendedores)')+'? Um downgrade nunca apaga dados; apenas impede novas entradas acima do limite.',function(){STORE.plan=to;notify('O plano do stand foi alterado para '+(to==='pro'?'Pro':'Free'),'sellers',{link:'view:definicoes'});audit('Plano alterado para '+to.toUpperCase());save();toast('Plano alterado para '+to.toUpperCase()+'.','ok');renderAll();},'Mudar plano');return;}
+  var tp=e.target.closest('[data-toggle-plan]');if(tp){var to=STORE.plan==='pro'?'free':'pro';if(!isDemoAcc()){if(STORE.plan==='pro'){stripePortal(null);}else{location.hash='planos';toast('Escolhe um plano e paga com o Stripe para ativar o Pro.','warn');}return;}askConfirm('Mudar para o plano '+(to==='pro'?'Pro ('+billLabel()+', até 50 viaturas e 15 vendedores)':'Free (até 10 viaturas e 2 vendedores)')+'? Um downgrade nunca apaga dados; apenas impede novas entradas acima do limite.',function(){STORE.plan=to;notify('O plano do stand foi alterado para '+(to==='pro'?'Pro':'Free'),'sellers',{link:'view:definicoes'});audit('Plano alterado para '+to.toUpperCase());save();toast('Plano alterado para '+to.toUpperCase()+'.','ok');renderAll();},'Mudar plano');return;}
   var openBtn=e.target.closest('[data-open-form]');
   if(openBtn){openForm(openBtn.getAttribute('data-open-form'));return;}
 
@@ -2957,7 +3012,7 @@ document.addEventListener('click',function(e){
   if(t.closest('[data-lb-close]')||t.id==='lb'){closeLightbox();return;}
 });
 document.addEventListener('input',function(e){
-  if(e.target&&e.target.id==='coEmail'){var a=document.getElementById('coStripe');if(a)a.href=stripeUrl(e.target.value.trim());}
+  
 });
 document.addEventListener('change',function(e){
   if(e.target.matches&&e.target.matches('input[data-upload]')){
@@ -3254,7 +3309,7 @@ function enterApp(acc,welcome,skipTerms){
   if(!location.hash)location.hash='dashboard';
   renderAll();showView(location.hash.slice(1)||'dashboard');window.scrollTo(0,0);
   if(welcome)toast('Conta criada · plano Free · até 10 viaturas ativas.','ok');
-  if(isCloud()){CS.ready=false;CS.rev=0;CS.exists=false;cloudPull(false)}
+  if(isCloud()){CS.ready=false;CS.rev=0;CS.exists=false;cloudPull(false);setTimeout(function(){syncPlan().then(stripeReturn)},600)}
 }
 ['pointerdown','keydown','touchstart','scroll'].forEach(function(ev){document.addEventListener(ev,function(){if(CUR_ACC)touchSeen()},{passive:true,capture:true})});
 setInterval(function(){if(CUR_ACC&&sessionExpired()){logout();toast('Sessão terminada por inatividade (30 min).','warn')}},60000);
