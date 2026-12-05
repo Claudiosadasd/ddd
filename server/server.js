@@ -7,6 +7,8 @@ const rest = require('./lib/rest');
 const authLib = require('./lib/auth');
 const register = require('./lib/register');
 const stripe = require('./lib/stripe');
+const reviews = require('./lib/reviews');
+const sysinfo = require('./lib/sysinfo');
 
 const PORT = parseInt(process.env.PORT || '3000', 10);
 const HOST = process.env.HOST || '127.0.0.1';
@@ -18,8 +20,9 @@ const pool = new Pool({ connectionString: DATABASE_URL, max: 10 });
 pool.on('error', (e) => console.error('pool', e.message));
 let catalog = null;
 
+// CORS: só o próprio site pode chamar a API a partir de um navegador (antes era '*').
+const ALLOWED_ORIGINS = new Set((process.env.ALLOWED_ORIGINS || 'https://nexora-auto.com,https://www.nexora-auto.com').split(',').map((x) => x.trim()).filter(Boolean));
 const CORS = {
-  'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, apikey, content-type, prefer, x-client-info, accept, accept-profile, content-profile, range',
   'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS, HEAD',
   'Access-Control-Max-Age': '86400',
@@ -27,7 +30,8 @@ const CORS = {
 };
 
 function send(res, status, body, extra) {
-  const h = Object.assign({ 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }, CORS, extra || {});
+  const h = Object.assign({ 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'Vary': 'Origin' }, CORS, extra || {});
+  if (res.nxOrigin) h['Access-Control-Allow-Origin'] = res.nxOrigin;
   if (body === null || body === undefined || status === 204) { res.writeHead(status, h); return res.end(); }
   h['Content-Type'] = 'application/json; charset=utf-8';
   res.writeHead(status, h); res.end(JSON.stringify(body));
@@ -74,11 +78,15 @@ const clientIp = (req) => {
   return xf[xf.length - 1] || req.socket.remoteAddress || 'unknown';
 };
 
-async function adminAi(req, body) {
+async function requireAdmin(req) {
   const a = identify(req);
-  if (a.expired || a.invalid || a.role !== 'authenticated') return { status: 403, body: { message: 'forbidden' } };
+  if (a.expired || a.invalid || a.role !== 'authenticated') return false;
   const chk = await rest.handleRpc(pool, catalog, { name: 'is_platform_admin', body: {}, auth: a, method: 'POST', params: new URLSearchParams() }).catch(() => null);
-  if (!chk || chk.json !== true) return { status: 403, body: { message: 'forbidden' } };
+  return !!(chk && chk.json === true);
+}
+
+async function adminAi(req, body) {
+  if (!(await requireAdmin(req))) return { status: 403, body: { message: 'forbidden' } };
   let key = process.env.OPENAI_API_KEY || '';
   if (!key) { const r = await pool.query("select v from app_secrets where k = 'OPENAI_API_KEY'"); key = (r.rows[0] && r.rows[0].v) || ''; }
   if (!key) return { status: 503, body: { message: 'OPENAI_API_KEY não configurada' } };
@@ -98,6 +106,8 @@ async function adminAi(req, body) {
 async function route(req, res) {
   const url = new URL(req.url, 'http://x');
   const p = url.pathname;
+  const org = String(req.headers.origin || '');
+  if (org && ALLOWED_ORIGINS.has(org)) res.nxOrigin = org;
   if (req.method === 'OPTIONS') return send(res, 204, null);
   if (p === '/health') { await pool.query('select 1'); return send(res, 200, { ok: true }); }
 
@@ -137,6 +147,25 @@ async function route(req, res) {
     let b = {}; try { b = JSON.parse((await readBody(req, 4000)) || '{}'); } catch (e) { return send(res, 400, { error: 'Pedido inválido.' }); }
     const out = p.endsWith('checkout') ? await stripe.checkout(pool, a.claims, b) : await stripe.portal(pool, a.claims);
     return send(res, out.status, out.body);
+  }
+  if (p === '/functions/v1/reviews') {
+    if (req.method === 'GET') { const out = await reviews.list(pool); return send(res, out.status, out.body, { 'Cache-Control': 'public, max-age=30' }); }
+    if (req.method !== 'POST') return send(res, 405, { error: 'Método inválido.' });
+    let b; try { b = JSON.parse((await readBody(req, 3000)) || '{}'); } catch (e) { return send(res, 400, { error: 'Pedido inválido.' }); }
+    const out = await reviews.submit(pool, b, clientIp(req));
+    return send(res, out.status, out.body);
+  }
+  if (p === '/functions/v1/reviews-admin') {
+    if (!(await requireAdmin(req))) return send(res, 403, { error: 'forbidden' });
+    if (req.method === 'GET') { const out = await reviews.adminList(pool); return send(res, out.status, out.body); }
+    if (req.method !== 'POST') return send(res, 405, { error: 'Método inválido.' });
+    let b; try { b = JSON.parse((await readBody(req, 2000)) || '{}'); } catch (e) { return send(res, 400, { error: 'Pedido inválido.' }); }
+    const out = await reviews.adminAct(pool, b);
+    return send(res, out.status, out.body);
+  }
+  if (p === '/functions/v1/vps-status') {
+    if (!(await requireAdmin(req))) return send(res, 403, { error: 'forbidden' });
+    return send(res, 200, await sysinfo.snapshot(pool));
   }
   if (p === '/functions/v1/admin-ai') {
     if (req.method !== 'POST') return send(res, 405, { message: 'Método inválido' });

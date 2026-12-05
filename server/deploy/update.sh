@@ -20,9 +20,12 @@ rm -rf "$APP/lib" "$APP/scripts" "$APP/migrate" "$APP/deploy"
 [ "$(md5sum "$APP/package-lock.json" | cut -d' ' -f1)" = "$OLDLOCK" ] || ( cd "$APP" && npm ci --omit=dev --no-audit --no-fund >/dev/null )
 chown -R root:root /opt/nexora && chmod -R go-w /opt/nexora
 
-echo "==> 3/5 Migração da base de dados (Stripe)"
-chmod 644 "$APP/migrate/stripe.sql"
-runuser -u nexora -- psql -d nexora -v ON_ERROR_STOP=1 -q -f "$APP/migrate/stripe.sql" 2>&1 | grep -v NOTICE || true
+echo "==> 3/5 Migração da base de dados (Stripe + opiniões)"
+chmod 644 "$APP/migrate/stripe.sql" "$APP/migrate/extras.sql"
+for F in stripe extras; do
+  runuser -u nexora -- psql -d nexora -v ON_ERROR_STOP=1 -q -f "$APP/migrate/$F.sql" 2>&1 | grep -v NOTICE || true
+done
+test -f "$APP/lib/reviews.js" || { echo "ERRO: falta lib/reviews.js"; exit 1; }
 
 echo "==> 4/5 Site (main)"
 if [ -d /var/www/nexora/.git ]; then
