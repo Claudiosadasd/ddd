@@ -46,4 +46,10 @@ if command -v setfacl >/dev/null || apt-get install -y -qq acl >/dev/null 2>&1; 
 echo "==> Ficheiros sensíveis"
 chmod 600 /etc/nexora/env 2>/dev/null && chown root:nexora /etc/nexora/env 2>/dev/null && chmod 640 /etc/nexora/env && ok "/etc/nexora/env 640 root:nexora"
 ss -ltn | awk 'NR>1{print $4}' | grep -E ':(3000|5432)$' | grep -vE '^(127\.0\.0\.1|\[::1\])' && warn "porta 3000/5432 exposta!" || ok "API e PostgreSQL só em localhost"
+echo "==> Cópia de segurança diária da base de dados (local, 14 dias)"
+install -d -m 700 -o postgres -g postgres /var/backups/nexora
+cat >/etc/cron.d/nexora-backup <<'C'
+30 3 * * * postgres pg_dump -Fc nexora > /var/backups/nexora/nexora-$(date +\%Y\%m\%d).dump 2>/dev/null && find /var/backups/nexora -name 'nexora-*.dump' -mtime +14 -delete
+C
+chmod 644 /etc/cron.d/nexora-backup; ok "backup diário às 03:30 em /var/backups/nexora (copie-o também para fora da VPS)"
 echo "HARDENING CONCLUÍDO."
