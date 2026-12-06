@@ -106,7 +106,7 @@ $('f').addEventListener('submit',function(e){
 });
 $('out').onclick=logout;
 
-var TABS=[['resumo','Resumo'],['contas','Contas'],['servidor','VPS'],['opinioes','Opiniões'],['chat','Chat'],['tickets','Tickets'],['parcerias','Parcerias'],['ia','Assistente IA']];
+var TABS=[['resumo','Resumo'],['contas','Contas'],['servidor','VPS'],['backups','Backups'],['opinioes','Opiniões'],['chat','Chat'],['tickets','Tickets'],['parcerias','Parcerias'],['ia','Assistente IA']];
 function start(){
   $('login').classList.add('hide');$('app').classList.remove('hide');$('who').textContent=S.username;
   $('nav').innerHTML=TABS.map(function(t){return '<button data-t="'+t[0]+'">'+t[1]+'</button>'}).join('');
@@ -117,7 +117,7 @@ function render(){
   clearInterval(DATA.ci);DATA.cur=null;
   [].forEach.call($('nav').children,function(b){b.classList.toggle('on',b.getAttribute('data-t')===TAB)});
   $('main').innerHTML='<p class="muted">A carregar…</p>';
-  var f={resumo:vResumo,contas:vContas,servidor:vServidor,opinioes:vOpinioes,tickets:vTickets,chat:vChat,parcerias:vParcerias,ia:vIA}[TAB];
+  var f={resumo:vResumo,contas:vContas,servidor:vServidor,backups:vBackups,opinioes:vOpinioes,tickets:vTickets,chat:vChat,parcerias:vParcerias,ia:vIA}[TAB];
   Promise.resolve(f()).catch(function(er){if(er.status===401){logout();return}$('main').innerHTML='<div class="card err">'+esc(er.message)+'</div>'});
 }
 function ov(){return call('/rest/v1/rpc/admin_overview',{method:'POST',body:{}})}
@@ -187,6 +187,29 @@ function vServidor(){
       $('main').innerHTML='<h2>VPS PTISP · <span class="pill warn">sem resposta</span></h2><div class="card err">'+esc(er.message)+' — a tentar de novo…</div>'}).then(function(){busy=false});
   }
   tick();DATA.ci=setInterval(tick,2000);
+}
+function sz(b){return b==null?'—':b>=1073741824?(b/1073741824).toFixed(1)+' GB':b>=1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round(b/1024))+' KB'}
+function vBackups(){
+  var busy=false;
+  function tick(){
+    if(busy||TAB!=='backups')return;busy=true;
+    call('/functions/v1/backups').then(function(v){
+      var ok=v.ok,d=v.daily||[],l=v.latest;
+      var rows=d.map(function(x,i){return '<tr><td><b>'+esc(new Date(x.day+'T12:00:00').toLocaleDateString('pt-PT',{weekday:'short',day:'2-digit',month:'2-digit',year:'numeric'}))+'</b>'+(i===0?' <span class="pill good">mais recente</span>':'')+'</td><td>'+dt(x.created)+'</td><td>'+sz(x.db_bytes)+'</td><td>'+sz(x.files_bytes)+'</td><td><span class="pill '+(x.ok?'good':'bad')+'">'+(x.ok?'verificada ✔':'ERRO')+'</span></td></tr>'}).join('');
+      var vazias=5-d.length;
+      $('main').innerHTML='<h2>Cópias de segurança · <span class="pill '+(ok?'good':'bad')+'">'+(ok?'tudo em ordem':'atenção')+'</span> <small class="muted">atualiza a cada 30 s · '+new Date(v.now).toLocaleTimeString('pt-PT')+'</small></h2>'+
+       (v.problems&&v.problems.length?'<div class="card err"><b>O que precisa de atenção:</b><ul>'+v.problems.map(function(p){return '<li>'+esc(p)+'</li>'}).join('')+'</ul></div>':'')+
+       '<div class="grid">'+kpi(d[0]?dt(d[0].created):'—','Última cópia diária')+kpi(l&&l.created?dt(l.created):'—','Última cópia (5 em 5 min)')+kpi(d.length+' / 5','Cópias diárias guardadas')+kpi(v.disk?sz(v.disk.free):'—','Disco livre')+'</div>'+
+       '<div class="card scroll"><h3>Últimas 5 cópias diárias</h3><table><tr><th>Dia</th><th>Criada em</th><th>Base de dados</th><th>Ficheiros e configuração</th><th>Estado</th></tr>'+rows+
+       (vazias>0?'<tr><td colspan="5" class="muted">'+(d.length?'':'Ainda não há cópias diárias. ')+'Mais '+vazias+(vazias===1?' aparece':' aparecem')+' automaticamente, uma por dia (03:17).</td></tr>':'')+'</table>'+
+       '<p class="muted">Cada cópia diária inclui a base de dados completa e os ficheiros do site, do servidor e da configuração. São verificadas de novo de 5 em 5 minutos e ficam guardadas 14 dias; aqui vê as 5 mais recentes.</p></div>'+
+       '<div class="card"><h3>Cópia de 5 em 5 minutos</h3><p>Guarda sempre só a última, que substitui a anterior depois de validada.</p>'+
+       (l?'<table><tr><td>Atualizada em</td><td>'+dt(l.created)+'</td></tr>'+(l.files||[]).map(function(f){return '<tr><td>'+esc(f.name)+'</td><td>'+sz(f.bytes)+'</td></tr>'}).join('')+'<tr><td>Estado</td><td><span class="pill '+(l.ok?'good':'bad')+'">'+(l.ok?'completa ✔':'incompleta')+'</span></td></tr></table>':'<p class="muted">Sem dados.</p>')+'</div>'+
+       '<p class="muted">As cópias estão na própria VPS. Convém guardar de vez em quando uma cópia diária também no seu computador.</p>';
+    }).catch(function(er){if(er.status===401||er.status===403){$('main').innerHTML='<div class="card err">Sem permissão.</div>';return}
+      $('main').innerHTML='<h2>Cópias de segurança · <span class="pill bad">sem resposta</span></h2><div class="card err">'+esc(er.message)+' — a tentar de novo…</div>'}).then(function(){busy=false});
+  }
+  tick();DATA.ci=setInterval(tick,30000);
 }
 function vOpinioes(){return call('/functions/v1/reviews-admin').then(function(r){
   var st={pending:'warn',approved:'good',rejected:'bad'},tx={pending:'pendente',approved:'aprovada',rejected:'rejeitada'};
