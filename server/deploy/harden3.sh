@@ -24,7 +24,7 @@ apt-get install -y -qq fail2ban unattended-upgrades >/dev/null 2>&1
 printf '[sshd]\nenabled = true\nmaxretry = 4\nbantime = 1h\n' >/etc/fail2ban/jail.d/nexora.conf
 systemctl enable --now fail2ban >/dev/null 2>&1 && ok "fail2ban ativo"
 echo 'APT::Periodic::Update-Package-Lists "1"; APT::Periodic::Unattended-Upgrade "1";' >/etc/apt/apt.conf.d/20auto-upgrades; ok "atualizações de segurança automáticas"
-echo "==> nginx: cabeçalhos de segurança, sem versão, /webmail"
+echo "==> nginx: cabeçalhos de segurança, sem versão"
 mkdir -p /etc/nginx/snippets
 cat >/etc/nginx/snippets/nexora-sec.conf <<'C'
 add_header X-Content-Type-Options nosniff always;
@@ -37,7 +37,7 @@ grep -q 'server_tokens off' /etc/nginx/nginx.conf || sed -i '0,/http {/s//http {
 SITE=$(grep -l 'nexora-auto.com' /etc/nginx/sites-enabled/* 2>/dev/null | head -1)
 if [ -n "$SITE" ]; then
   grep -q nexora-sec "$SITE" || sed -i '0,/server_name[^;]*;/s//&\n    include \/etc\/nginx\/snippets\/nexora-sec.conf;/' "$SITE"
-  grep -q 'location = /webmail' "$SITE" || sed -i '0,/server_name[^;]*;/s//&\n    location ~ ^\/webmail { return 302 https:\/\/webmail.nexora-auto.com\/; }/' "$SITE"
+  sed -i '/webmail/d' "$SITE"
   nginx -t 2>&1 | tail -1 && systemctl reload nginx && ok "nginx recarregado"
 else warn "não encontrei o ficheiro nginx do site"; fi
 echo "==> Leitura do certificado pelo painel VPS (só leitura)"
