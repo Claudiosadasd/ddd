@@ -16,7 +16,8 @@ KbdInteractiveAuthentication no
 MaxAuthTries 3
 LoginGraceTime 20
 C
-if [ -s /root/.ssh/authorized_keys ]; then sshd -t && systemctl reload ssh 2>/dev/null || systemctl reload sshd 2>/dev/null; ok "SSH só por chave"
+if [ "${HARDEN_SSH:-0}" != "1" ]; then warn "SSH não alterado (para desligar a palavra-passe: HARDEN_SSH=1 bash harden3.sh, só depois de testar o login por chave)"; rm -f /etc/ssh/sshd_config.d/99-nexora.conf
+elif [ -s /root/.ssh/authorized_keys ]; then sshd -t && systemctl reload ssh 2>/dev/null || systemctl reload sshd 2>/dev/null; ok "SSH só por chave"
 else rm -f /etc/ssh/sshd_config.d/99-nexora.conf; warn "sem chave SSH em /root/.ssh/authorized_keys: NÃO desliguei a palavra-passe (ficaria sem acesso)"; fi
 echo "==> fail2ban e atualizações automáticas"
 apt-get install -y -qq fail2ban unattended-upgrades >/dev/null 2>&1
