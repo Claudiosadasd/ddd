@@ -106,7 +106,7 @@ $('f').addEventListener('submit',function(e){
 });
 $('out').onclick=logout;
 
-var TABS=[['resumo','Resumo'],['contas','Contas'],['servidor','VPS'],['backups','Backups'],['financeiro','Financeiro'],['opinioes','Opiniões'],['chat','Chat'],['tickets','Tickets'],['parcerias','Parcerias'],['ia','Assistente IA']];
+var TABS=[['resumo','Resumo'],['contas','Contas'],['servidor','VPS'],['backups','Backups'],['financeiro','Financeiro'],['opinioes','Opiniões'],['chat','Chat'],['tickets','Tickets'],['parcerias','Parcerias']];
 function start(){
   $('login').classList.add('hide');$('app').classList.remove('hide');$('who').textContent=S.username;
   $('nav').innerHTML=TABS.map(function(t){return '<button data-t="'+t[0]+'">'+t[1]+'</button>'}).join('');
@@ -117,7 +117,7 @@ function render(){
   clearInterval(DATA.ci);DATA.cur=null;
   [].forEach.call($('nav').children,function(b){b.classList.toggle('on',b.getAttribute('data-t')===TAB)});
   $('main').innerHTML='<p class="muted">A carregar…</p>';
-  var f={resumo:vResumo,contas:vContas,servidor:vServidor,backups:vBackups,financeiro:vFinanceiro,opinioes:vOpinioes,tickets:vTickets,chat:vChat,parcerias:vParcerias,ia:vIA}[TAB];
+  var f={resumo:vResumo,contas:vContas,servidor:vServidor,backups:vBackups,financeiro:vFinanceiro,opinioes:vOpinioes,tickets:vTickets,chat:vChat,parcerias:vParcerias}[TAB];
   Promise.resolve(f()).catch(function(er){if(er.status===401){logout();return}$('main').innerHTML='<div class="card err">'+esc(er.message)+'</div>'});
 }
 function ov(){return call('/rest/v1/rpc/admin_overview',{method:'POST',body:{}})}
@@ -455,16 +455,6 @@ function vParcerias(){return call('/rest/v1/partners?select=*&order=created_at.d
   $('main').onclick=function(e){var id=e.target.getAttribute&&e.target.getAttribute('data-p');if(id)call('/rest/v1/partners?id=eq.'+id,{method:'PATCH',body:{status:e.target.getAttribute('data-s')},prefer:'return=minimal'}).then(vParcerias)};
 })}
 
-function vIA(){
-  DATA.chat=DATA.chat||[];
-  $('main').innerHTML='<h2>Assistente IA</h2><p class="muted">Pergunte sobre as contas, tickets ou receita. O assistente recebe um resumo atual dos números da empresa (sem dados pessoais de clientes).</p><div class="card"><div class="chat" id="ch">'+
-   DATA.chat.map(function(m){return '<p><span class="'+(m.r==='u'?'u':'')+'">'+(m.r==='u'?'Você':'IA')+':</span> '+esc(m.t)+'</p>'}).join('')+'</div><div class="row"><textarea id="cm" rows="2" placeholder="Escreva a sua pergunta"></textarea></div><p><button class="btn" id="cs">Enviar</button></p></div>';
-  $('cs').onclick=function(){
-    var t=$('cm').value.trim();if(!t)return;DATA.chat.push({r:'u',t:t});$('cm').value='';$('cs').disabled=true;
-    ov().then(function(o){var ctx={contas:o.stands,utilizadores:o.users,free:o.free,pagas:o.paid,por_pagar:o.unpaid,canceladas:o.cancelled,receita_mensal_estimada_eur:o.mrr_eur,viaturas:o.listings,tickets_abertos:o.tickets_open,disco_bd_mb:Math.round(o.db_bytes/1048576)};
-      return call('/functions/v1/admin-ai',{method:'POST',body:{question:t,context:ctx}})}).then(function(r){DATA.chat.push({r:'a',t:r.answer})}).catch(function(er){DATA.chat.push({r:'a',t:er.status===503?'O assistente ainda não está ligado: falta configurar a chave da API da OpenAI no servidor (secret OPENAI_API_KEY).':'Erro: '+er.message})}).then(vIA);
-  };
-}
 
 (function(){try{var s=JSON.parse(store('adm')||'null');if(s&&s.access_token){S=s;refresh().then(function(){return api('/rest/v1/platform_admins?select=username')}).then(function(r){if(r&&r.length){S.username=r[0].username;start()}else logout()}).catch(logout)}}catch(e){}})();
 </script>
