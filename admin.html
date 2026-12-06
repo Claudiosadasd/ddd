@@ -106,7 +106,7 @@ $('f').addEventListener('submit',function(e){
 });
 $('out').onclick=logout;
 
-var TABS=[['resumo','Resumo'],['contas','Contas'],['servidor','VPS'],['backups','Backups'],['opinioes','Opiniões'],['chat','Chat'],['tickets','Tickets'],['parcerias','Parcerias'],['ia','Assistente IA']];
+var TABS=[['resumo','Resumo'],['contas','Contas'],['servidor','VPS'],['backups','Backups'],['financeiro','Financeiro'],['opinioes','Opiniões'],['chat','Chat'],['tickets','Tickets'],['parcerias','Parcerias'],['ia','Assistente IA']];
 function start(){
   $('login').classList.add('hide');$('app').classList.remove('hide');$('who').textContent=S.username;
   $('nav').innerHTML=TABS.map(function(t){return '<button data-t="'+t[0]+'">'+t[1]+'</button>'}).join('');
@@ -117,7 +117,7 @@ function render(){
   clearInterval(DATA.ci);DATA.cur=null;
   [].forEach.call($('nav').children,function(b){b.classList.toggle('on',b.getAttribute('data-t')===TAB)});
   $('main').innerHTML='<p class="muted">A carregar…</p>';
-  var f={resumo:vResumo,contas:vContas,servidor:vServidor,backups:vBackups,opinioes:vOpinioes,tickets:vTickets,chat:vChat,parcerias:vParcerias,ia:vIA}[TAB];
+  var f={resumo:vResumo,contas:vContas,servidor:vServidor,backups:vBackups,financeiro:vFinanceiro,opinioes:vOpinioes,tickets:vTickets,chat:vChat,parcerias:vParcerias,ia:vIA}[TAB];
   Promise.resolve(f()).catch(function(er){if(er.status===401){logout();return}$('main').innerHTML='<div class="card err">'+esc(er.message)+'</div>'});
 }
 function ov(){return call('/rest/v1/rpc/admin_overview',{method:'POST',body:{}})}
@@ -179,6 +179,163 @@ function editAcc(id){
     call('/rest/v1/rpc/admin_delete_stand',{method:'POST',body:{p_stand:id}}).then(function(){vContas()}).catch(function(er){$('em').textContent=er.message;$('sp').disabled=false;$('dl').disabled=false});
   };
   $('ed').scrollIntoView({behavior:'smooth'});
+}
+
+/* ================= Financeiro ================= */
+var F={year:new Date().getFullYear(),sec:'resumo',rows:[],mrr:0,q:'',kind:'',status:'',cat:'',month:''};
+var CAT_R=['Subscrições','Parcerias e comissões','Serviços','Outras'];
+var CAT_D=['Servidor/VPS','Domínio e email','Software e licenças','Marketing e publicidade','Salários e colaboradores','Contabilidade e jurídico','Impostos e taxas','Comissões Stripe','Equipamento','Outras'];
+var MESES=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+function n2(x){return Math.round((Number(x)||0)*100)/100}
+function fd(s){return s?String(s).slice(8,10)+'/'+String(s).slice(5,7)+'/'+String(s).slice(0,4):'—'}
+function today(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+function inYear(r){return String(r.entry_date).slice(0,4)===String(F.year)}
+function vFinanceiro(){
+  return Promise.all([call('/rest/v1/rpc/admin_fin_list',{method:'POST',body:{}}),call('/rest/v1/rpc/admin_overview',{method:'POST',body:{}}).catch(function(){return {}})]).then(function(r){
+    F.rows=r[0]||[];F.mrr=Number((r[1]||{}).mrr_eur)||0;finRender();
+  });
+}
+function finRender(msg){
+  var secs=[['resumo','Resumo'],['lanc','Lançamentos'],['pend','A receber / a pagar'],['iva','IVA'],['cat','Categorias']];
+  var yrs={};yrs[new Date().getFullYear()]=1;yrs[F.year]=1;F.rows.forEach(function(r){yrs[String(r.entry_date).slice(0,4)]=1});
+  var h='<h2>Financeiro</h2><p class="muted">Gestão financeira da Nexora. Valores sem IVA, salvo indicação. Dados guardados na base de dados da VPS.</p>'+
+   '<div class="row card" style="align-items:end"><div><label>Ano</label><select id="fy">'+Object.keys(yrs).sort().reverse().map(function(y){return '<option'+(String(y)===String(F.year)?' selected':'')+'>'+y+'</option>'}).join('')+'</select></div>'+
+   '<div style="flex:3;display:flex;gap:6px;flex-wrap:wrap">'+secs.map(function(s){return '<button class="btn '+(F.sec===s[0]?'':'sec')+'" data-fs="'+s[0]+'">'+s[1]+'</button>'}).join('')+'</div></div>'+
+   (msg?'<div class="card">'+esc(msg)+'</div>':'')+'<div id="fbody"></div><div id="fed"></div>';
+  $('main').innerHTML=h;
+  $('fy').onchange=function(){F.year=parseInt(this.value,10);finRender()};
+  $('main').onclick=function(e){var t=e.target;if(!t.getAttribute)return;
+    var s=t.getAttribute('data-fs');if(s){F.sec=s;finRender();return}
+    var a=t.getAttribute('data-fa'),id=t.getAttribute('data-id');if(a)finAct(a,id)};
+  var b={resumo:finResumo,lanc:finLanc,pend:finPend,iva:finIva,cat:finCat}[F.sec]();$('fbody').innerHTML=b;
+  if(F.sec==='lanc')finLancBind();
+}
+function sum(rows,f){return n2(rows.reduce(function(a,r){return a+(Number(r[f])||0)},0))}
+function finResumo(){
+  var Y=F.rows.filter(inYear),R=Y.filter(function(r){return r.kind==='receita'}),D=Y.filter(function(r){return r.kind==='despesa'});
+  var rec=sum(R,'net'),des=sum(D,'net'),res=n2(rec-des),marg=rec?Math.round(res/rec*100):0;
+  var aRec=sum(F.rows.filter(function(r){return r.kind==='receita'&&r.status==='pendente'}),'gross'),aPag=sum(F.rows.filter(function(r){return r.kind==='despesa'&&r.status==='pendente'}),'gross');
+  var cashIn=sum(R.filter(function(r){return r.status==='pago'}),'gross'),cashOut=sum(D.filter(function(r){return r.status==='pago'}),'gross');
+  var m=[],i;for(i=0;i<12;i++)m.push({r:0,d:0});
+  Y.forEach(function(r){var k=parseInt(String(r.entry_date).slice(5,7),10)-1;if(r.kind==='receita')m[k].r+=Number(r.net);else m[k].d+=Number(r.net)});
+  var mx=Math.max.apply(null,m.map(function(x){return Math.max(x.r,x.d)}).concat([1])),acc=0;
+  var chart='<div style="display:flex;gap:6px;align-items:flex-end;height:150px;margin:8px 0 4px">'+m.map(function(x,k){
+    return '<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0"><div style="display:flex;gap:2px;align-items:flex-end;height:130px;width:100%">'+
+     '<i title="Receitas '+eur(x.r)+'" style="flex:1;background:var(--good);height:'+Math.round(x.r/mx*100)+'%;min-height:'+(x.r?2:0)+'px;border-radius:3px 3px 0 0"></i>'+
+     '<i title="Despesas '+eur(x.d)+'" style="flex:1;background:var(--bad);height:'+Math.round(x.d/mx*100)+'%;min-height:'+(x.d?2:0)+'px;border-radius:3px 3px 0 0"></i></div><span class="muted" style="font-size:11px">'+MESES[k]+'</span></div>'}).join('')+'</div>'+
+    '<p class="muted"><span style="color:var(--good)">■</span> Receitas &nbsp; <span style="color:var(--bad)">■</span> Despesas</p>';
+  return '<div class="grid">'+kpi(eur(rec),'Receitas '+F.year)+kpi(eur(des),'Despesas '+F.year)+kpi('<em style="font-style:normal;color:var(--'+(res>=0?'good':'bad')+')">'+eur(res)+'</em>','Resultado ('+marg+'% margem)')+
+    kpi(eur(aRec),'A receber (c/ IVA)')+kpi(eur(aPag),'A pagar (c/ IVA)')+kpi(eur(cashIn-cashOut),'Caixa do ano (recebido − pago, c/ IVA)')+kpi(eur(F.mrr),'Receita mensal recorrente (MRR)')+kpi(eur(F.mrr*12),'Projeção anual (ARR)')+'</div>'+
+    '<div class="card"><h3>Mês a mês</h3>'+chart+'<div class="scroll"><table><tr><th>Mês</th><th>Receitas</th><th>Despesas</th><th>Resultado</th><th>Acumulado</th></tr>'+
+    m.map(function(x,k){var r=n2(x.r-x.d);acc=n2(acc+r);return '<tr><td>'+MESES[k]+'</td><td>'+eur(x.r)+'</td><td>'+eur(x.d)+'</td><td style="color:var(--'+(r>=0?'good':'bad')+')">'+eur(r)+'</td><td>'+eur(acc)+'</td></tr>'}).join('')+
+    '<tr><th>Total</th><th>'+eur(rec)+'</th><th>'+eur(des)+'</th><th>'+eur(res)+'</th><th></th></tr></table></div></div>'+
+    '<p class="muted">Receitas e despesas contam pela data do lançamento (faturado), pagas ou não. "Caixa" só conta o que já foi recebido/pago.</p>';
+}
+function finOpts(list,sel){return list.map(function(c){return '<option'+(c===sel?' selected':'')+'>'+esc(c)+'</option>'}).join('')}
+function finRowsFiltered(){
+  return F.rows.filter(function(r){
+    if(!inYear(r))return false;if(F.kind&&r.kind!==F.kind)return false;if(F.status&&r.status!==F.status)return false;if(F.cat&&r.category!==F.cat)return false;
+    if(F.month&&String(r.entry_date).slice(5,7)!==F.month)return false;
+    if(F.q&&(r.description+' '+(r.party||'')+' '+(r.doc_ref||'')+' '+r.category).toLowerCase().indexOf(F.q.toLowerCase())<0)return false;return true});
+}
+function finLanc(){
+  var rows=finRowsFiltered(),cats=CAT_R.concat(CAT_D).filter(function(c,i,a){return a.indexOf(c)===i});
+  F.rows.forEach(function(r){if(cats.indexOf(r.category)<0)cats.push(r.category)});
+  var tr=sum(rows.filter(function(r){return r.kind==='receita'}),'net'),td=sum(rows.filter(function(r){return r.kind==='despesa'}),'net');
+  return '<div class="card"><p><button class="btn" data-fa="new">＋ Novo lançamento</button> <button class="btn sec" data-fa="imp">Importar subscrições do mês</button> <button class="btn sec" data-fa="csv">Exportar CSV ('+F.year+')</button></p>'+
+   '<div class="row"><div><label>Procurar</label><input id="fq" value="'+esc(F.q)+'" placeholder="descrição, cliente/fornecedor, fatura"></div>'+
+   '<div><label>Tipo</label><select id="fk"><option value="">Todos</option><option value="receita"'+(F.kind==='receita'?' selected':'')+'>Receitas</option><option value="despesa"'+(F.kind==='despesa'?' selected':'')+'>Despesas</option></select></div>'+
+   '<div><label>Estado</label><select id="fs"><option value="">Todos</option><option value="pago"'+(F.status==='pago'?' selected':'')+'>Pagos</option><option value="pendente"'+(F.status==='pendente'?' selected':'')+'>Pendentes</option></select></div>'+
+   '<div><label>Categoria</label><select id="fc"><option value="">Todas</option>'+finOpts(cats,F.cat)+'</select></div>'+
+   '<div><label>Mês</label><select id="fm"><option value="">Todos</option>'+MESES.map(function(n,i){var v=('0'+(i+1)).slice(-2);return '<option value="'+v+'"'+(F.month===v?' selected':'')+'>'+n+'</option>'}).join('')+'</select></div></div></div>'+
+   '<div class="card scroll"><table><tr><th>Data</th><th>Tipo</th><th>Descrição</th><th>Categoria</th><th>Cliente / fornecedor</th><th>Sem IVA</th><th>IVA</th><th>Total</th><th>Estado</th><th></th></tr>'+
+   rows.map(function(r){var rc=r.kind==='receita';return '<tr><td>'+fd(r.entry_date)+'</td><td><span class="pill '+(rc?'good':'bad')+'">'+(rc?'Receita':'Despesa')+'</span></td><td><b>'+esc(r.description)+'</b>'+(r.doc_ref?'<br><span class="muted">'+esc(r.doc_ref)+'</span>':'')+'</td><td>'+esc(r.category)+'</td><td>'+esc(r.party||'—')+'</td><td>'+eur(r.net)+'</td><td>'+Number(r.vat_pct)+'%</td><td>'+eur(r.gross)+'</td>'+
+    '<td>'+(r.status==='pago'?'<span class="pill good">Pago</span><br><span class="muted">'+fd(r.paid_date)+'</span>':'<span class="pill warn">Pendente</span>'+(r.due_date?'<br><span class="muted">'+(r.due_date<today()?'vencido ':'até ')+fd(r.due_date)+'</span>':''))+'</td>'+
+    '<td style="white-space:nowrap"><button class="btn sec" data-fa="edit" data-id="'+r.id+'">Editar</button> <button class="btn sec" data-fa="dup" data-id="'+r.id+'" title="Repetir no mês seguinte (pendente)">Repetir</button> <button class="btn sec" data-fa="del" data-id="'+r.id+'">Apagar</button></td></tr>'}).join('')+
+   (rows.length?'<tr><th colspan="5">Totais filtrados (sem IVA)</th><th colspan="5">Receitas '+eur(tr)+' · Despesas '+eur(td)+' · Resultado '+eur(n2(tr-td))+'</th></tr>':'<tr><td colspan="10" class="muted">Sem lançamentos. Use "Novo lançamento" ou "Importar subscrições do mês".</td></tr>')+'</table></div>';
+}
+function finLancBind(){
+  $('fq').oninput=function(){F.q=this.value;clearTimeout(F.t);F.t=setTimeout(function(){var p=$('fq').selectionStart;finRender();var e=$('fq');e.focus();e.setSelectionRange(p,p)},300)};
+  $('fk').onchange=function(){F.kind=this.value;finRender()};$('fs').onchange=function(){F.status=this.value;finRender()};
+  $('fc').onchange=function(){F.cat=this.value;finRender()};$('fm').onchange=function(){F.month=this.value;finRender()};
+}
+function finPend(){
+  var P=F.rows.filter(function(r){return r.status==='pendente'}),t=today();
+  function blk(kind,title){
+    var rows=P.filter(function(r){return r.kind===kind}).sort(function(a,b){return String(a.due_date||'9999').localeCompare(String(b.due_date||'9999'))});
+    var vencido=sum(rows.filter(function(r){return r.due_date&&r.due_date<t}),'gross');
+    return '<div class="card scroll"><h3>'+title+' — '+eur(sum(rows,'gross'))+(vencido?' <span class="pill bad">vencido '+eur(vencido)+'</span>':'')+'</h3><table><tr><th>Vencimento</th><th>Descrição</th><th>'+(kind==='receita'?'Cliente':'Fornecedor')+'</th><th>Total (c/ IVA)</th><th></th></tr>'+
+     rows.map(function(r){var od=r.due_date&&r.due_date<t;return '<tr><td>'+fd(r.due_date)+(od?' <span class="pill bad">vencido</span>':'')+'</td><td>'+esc(r.description)+'</td><td>'+esc(r.party||'—')+'</td><td>'+eur(r.gross)+'</td><td style="white-space:nowrap"><button class="btn" data-fa="pay" data-id="'+r.id+'">Marcar '+(kind==='receita'?'recebido':'pago')+'</button> <button class="btn sec" data-fa="edit" data-id="'+r.id+'">Editar</button></td></tr>'}).join('')+
+     (rows.length?'':'<tr><td colspan="5" class="muted">Nada pendente.</td></tr>')+'</table></div>'}
+  return blk('receita','A receber')+blk('despesa','A pagar');
+}
+function finIva(){
+  var Y=F.rows.filter(inYear),q=[0,1,2,3].map(function(){return {l:0,d:0}});
+  Y.forEach(function(r){var k=Math.floor((parseInt(String(r.entry_date).slice(5,7),10)-1)/3),v=n2(r.gross-r.net);if(r.kind==='receita')q[k].l+=v;else q[k].d+=v});
+  var tl=0,td=0;
+  return '<div class="card scroll"><h3>IVA '+F.year+' (por trimestre)</h3><table><tr><th>Trimestre</th><th>IVA liquidado (receitas)</th><th>IVA dedutível (despesas)</th><th>A entregar / a recuperar</th></tr>'+
+   q.map(function(x,k){var s=n2(x.l-x.d);tl+=x.l;td+=x.d;return '<tr><td>'+(k+1)+'.º trim.</td><td>'+eur(x.l)+'</td><td>'+eur(x.d)+'</td><td><b style="color:var(--'+(s>=0?'warn':'good')+')">'+eur(Math.abs(s))+'</b> '+(s>=0?'a entregar':'a recuperar')+'</td></tr>'}).join('')+
+   '<tr><th>Total</th><th>'+eur(tl)+'</th><th>'+eur(td)+'</th><th>'+eur(Math.abs(n2(tl-td)))+' '+(tl>=td?'a entregar':'a recuperar')+'</th></tr></table></div>'+
+   '<p class="muted">Valor informativo calculado a partir dos lançamentos (IVA = total − valor sem IVA). Confirme sempre com o contabilista antes de submeter a declaração periódica.</p>';
+}
+function finCat(){
+  var Y=F.rows.filter(inYear);
+  function blk(kind,title,color){
+    var m={},tot=0;Y.filter(function(r){return r.kind===kind}).forEach(function(r){m[r.category]=(m[r.category]||0)+Number(r.net);tot+=Number(r.net)});
+    var ks=Object.keys(m).sort(function(a,b){return m[b]-m[a]});
+    return '<div class="card"><h3>'+title+' — '+eur(tot)+'</h3>'+(ks.length?ks.map(function(k){var p=tot?m[k]/tot*100:0;return '<div style="display:flex;justify-content:space-between;gap:8px"><span>'+esc(k)+'</span><b>'+eur(m[k])+' <span class="muted">('+p.toFixed(0)+'%)</span></b></div><div class="bar"><i style="width:'+p.toFixed(1)+'%;background:var(--'+color+')"></i></div>'}).join(''):'<p class="muted">Sem dados.</p>')+'</div>'}
+  return blk('receita','Receitas por categoria','good')+blk('despesa','Despesas por categoria','bad');
+}
+function finForm(x){
+  x=x||{kind:'despesa',entry_date:today(),vat_pct:23,status:'pago',net:'',category:'Servidor/VPS'};
+  var d='<datalist id="fcl">'+CAT_R.concat(CAT_D).map(function(c){return '<option value="'+esc(c)+'">'}).join('')+'</datalist>';
+  $('fed').innerHTML='<div class="card"><h3>'+(x.id?'Editar lançamento':'Novo lançamento')+'</h3>'+d+
+   '<div class="row"><div><label>Tipo</label><select id="xk"><option value="receita"'+(x.kind==='receita'?' selected':'')+'>Receita</option><option value="despesa"'+(x.kind==='despesa'?' selected':'')+'>Despesa</option></select></div>'+
+   '<div><label>Data</label><input type="date" id="xd" value="'+esc(String(x.entry_date).slice(0,10))+'"></div>'+
+   '<div style="flex:2"><label>Descrição</label><input id="xe" maxlength="200" value="'+esc(x.description||'')+'"></div>'+
+   '<div><label>Categoria</label><input id="xc" list="fcl" value="'+esc(x.category||'')+'"></div></div>'+
+   '<div class="row"><div><label>Cliente / fornecedor</label><input id="xp" value="'+esc(x.party||'')+'"></div>'+
+   '<div><label>Valor sem IVA (€)</label><input id="xn" type="number" step="0.01" min="0" value="'+esc(x.net)+'"></div>'+
+   '<div><label>IVA %</label><select id="xv">'+[23,13,6,0].map(function(v){return '<option'+(Number(x.vat_pct)===v?' selected':'')+'>'+v+'</option>'}).join('')+'</select></div>'+
+   '<div><label>Total c/ IVA</label><input id="xg" disabled></div>'+
+   '<div><label>Estado</label><select id="xs"><option value="pago"'+(x.status==='pago'?' selected':'')+'>Pago / recebido</option><option value="pendente"'+(x.status==='pendente'?' selected':'')+'>Pendente</option></select></div></div>'+
+   '<div class="row"><div><label>Vencimento (se pendente)</label><input type="date" id="xu" value="'+esc(x.due_date||'')+'"></div>'+
+   '<div><label>Data de pagamento</label><input type="date" id="xa" value="'+esc(x.paid_date||'')+'"></div>'+
+   '<div><label>Método</label><input id="xm" list="fml" value="'+esc(x.method||'')+'" placeholder="Stripe, transferência…"><datalist id="fml"><option>Stripe</option><option>Transferência</option><option>MB WAY</option><option>Cartão</option><option>Numerário</option></datalist></div>'+
+   '<div><label>N.º fatura / documento</label><input id="xr" value="'+esc(x.doc_ref||'')+'"></div></div>'+
+   '<div><label>Notas</label><textarea id="xo" rows="2" maxlength="500">'+esc(x.notes||'')+'</textarea></div>'+
+   '<p><button class="btn" id="xsv">Guardar</button> <button class="btn sec" id="xcx">Cancelar</button> <span id="xm2" class="muted"></span></p></div>';
+  function tot(){$('xg').value=eur((parseFloat($('xn').value)||0)*(1+(parseFloat($('xv').value)||0)/100))}
+  $('xn').oninput=tot;$('xv').onchange=tot;tot();
+  $('xcx').onclick=function(){$('fed').innerHTML=''};
+  $('xk').onchange=function(){if(!x.id)$('xc').value=this.value==='receita'?'Subscrições':'Servidor/VPS'};
+  $('xsv').onclick=function(){
+    var n=parseFloat($('xn').value);if(!$('xe').value.trim()){$('xm2').textContent='Indique a descrição.';return}
+    if(!(n>=0)){$('xm2').textContent='Indique um valor válido.';return}
+    var body={id:x.id||null,kind:$('xk').value,entry_date:$('xd').value,description:$('xe').value,category:$('xc').value,party:$('xp').value,net:n,vat_pct:$('xv').value,status:$('xs').value,due_date:$('xu').value,paid_date:$('xa').value,method:$('xm').value,doc_ref:$('xr').value,notes:$('xo').value};
+    $('xsv').disabled=true;
+    call('/rest/v1/rpc/admin_fin_save',{method:'POST',body:{p:body}}).then(function(){return vFinanceiro()}).catch(function(er){$('xm2').textContent=er.message;$('xsv').disabled=false});
+  };
+  $('fed').scrollIntoView({behavior:'smooth'});
+}
+function finGet(id){return F.rows.filter(function(r){return String(r.id)===String(id)})[0]}
+function finAct(a,id){
+  var x=id?finGet(id):null;
+  if(a==='new')return finForm();
+  if(a==='edit'&&x)return finForm(x);
+  if(a==='dup'&&x){var d=new Date(String(x.entry_date).slice(0,10)+'T12:00:00');d.setMonth(d.getMonth()+1);
+    var y=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);
+    return finForm({kind:x.kind,entry_date:y,description:x.description,category:x.category,party:x.party,net:x.net,vat_pct:x.vat_pct,status:'pendente',method:x.method,notes:x.notes,due_date:y})}
+  if(a==='pay'&&x){return call('/rest/v1/rpc/admin_fin_save',{method:'POST',body:{p:{id:x.id,kind:x.kind,entry_date:x.entry_date,description:x.description,category:x.category,party:x.party,net:x.net,vat_pct:x.vat_pct,status:'pago',paid_date:today(),due_date:x.due_date,method:x.method,doc_ref:x.doc_ref,notes:x.notes}}}).then(function(){return vFinanceiro()}).catch(function(er){alert(er.message)})}
+  if(a==='del'&&x){if(!confirm('Apagar o lançamento "'+x.description+'" ('+eur(x.gross)+')? Não se pode desfazer.'))return;
+    return call('/rest/v1/rpc/admin_fin_delete',{method:'POST',body:{p_id:x.id}}).then(function(){return vFinanceiro()}).catch(function(er){alert(er.message)})}
+  if(a==='imp'){var m=F.month?F.year+'-'+F.month+'-01':(F.year===new Date().getFullYear()?today().slice(0,8)+'01':F.year+'-12-01');
+    if(!confirm('Importar a receita estimada das subscrições pagas ativas para '+m.slice(5,7)+'/'+m.slice(0,4)+'? (duodécimos do plano, IVA 23% incluído no preço; não duplica)'))return;
+    return call('/rest/v1/rpc/admin_fin_import_subs',{method:'POST',body:{p_month:m}}).then(function(r){return call('/rest/v1/rpc/admin_fin_list',{method:'POST',body:{}}).then(function(l){F.rows=l||[];finRender('Importadas '+r.importadas+' subscrições para '+m.slice(5,7)+'/'+m.slice(0,4)+'.')})}).catch(function(er){alert(er.message)})}
+  if(a==='csv'){var rows=F.rows.filter(inYear).slice().sort(function(a,b){return String(a.entry_date).localeCompare(String(b.entry_date))});
+    var q=function(v){return '"'+String(v==null?'':v).replace(/"/g,'""')+'"'};
+    var csv='﻿Data;Tipo;Descrição;Categoria;Cliente/Fornecedor;Sem IVA;IVA %;Total;Estado;Vencimento;Pago em;Método;Documento\r\n'+rows.map(function(r){return [fd(r.entry_date),r.kind,r.description,r.category,r.party,String(r.net).replace('.',','),r.vat_pct,String(r.gross).replace('.',','),r.status,fd(r.due_date),fd(r.paid_date),r.method,r.doc_ref].map(q).join(';')}).join('\r\n');
+    var b=new Blob([csv],{type:'text/csv;charset=utf-8'}),u=URL.createObjectURL(b),l=document.createElement('a');l.href=u;l.download='nexora-financeiro-'+F.year+'.csv';document.body.appendChild(l);l.click();setTimeout(function(){URL.revokeObjectURL(u);l.remove()},500)}
 }
 
 function gb(b){return b==null?'—':b>=1073741824?(b/1073741824).toFixed(1)+' GB':(b/1048576).toFixed(0)+' MB'}
