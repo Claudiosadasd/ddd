@@ -168,3 +168,20 @@ end $$;
 
 revoke all on function public.admin_fin_list(), public.admin_fin_save(jsonb), public.admin_fin_delete(bigint), public.admin_fin_import_subs(date) from public, anon;
 grant execute on function public.admin_fin_list(), public.admin_fin_save(jsonb), public.admin_fin_delete(bigint), public.admin_fin_import_subs(date) to authenticated;
+
+-- Limpeza única e idempotente: remove registos de teste com código malicioso (XSS) guardados nos dados dos stands.
+do $$
+declare r record; k text; nd jsonb; arr jsonb;
+begin
+  for r in select stand_id, data from public.stand_data where data::text ~* '(__xss|on(error|load)\s*=)' loop
+    nd := r.data;
+    for k in select jsonb_object_keys(r.data) loop
+      if jsonb_typeof(r.data->k) = 'array' then
+        select coalesce(jsonb_agg(e), '[]'::jsonb) into arr
+          from jsonb_array_elements(r.data->k) e where e::text !~* '(__xss|on(error|load)\s*=)';
+        nd := jsonb_set(nd, array[k], arr);
+      end if;
+    end loop;
+    update public.stand_data set data = nd, rev = rev + 1, updated_at = now() where stand_id = r.stand_id;
+  end loop;
+end $$;
