@@ -36,6 +36,10 @@ else echo "AVISO: /var/www/nexora não é um clone git; site não atualizado."; 
 echo "==> Cópias de segurança (diária + 5 min) e estado para o painel"
 bash "$APP/deploy/backups.sh" || echo "AVISO: as cópias de segurança não ficaram instaladas; ver acima."
 
+echo "==> Sincronização automática (site + admin + servidor)"
+NX_FROM_UPDATE=1 bash "$APP/deploy/auto-sync.sh" --install >/dev/null 2>&1 || echo "AVISO: sincronização automática não instalada."
+install -d /var/lib/nexora-sync && git -C "$T/srv" rev-parse HEAD > /var/lib/nexora-sync/server.rev
+
 echo "==> 5/5 A reiniciar a API"
 systemctl restart nexora-api
 for i in 1 2 3 4 5 6 7 8 9 10; do curl -fsS http://127.0.0.1:3000/health >/dev/null 2>&1 && break; sleep 1; done
