@@ -1141,8 +1141,11 @@ function seedData(){
 }
 
 var STORE=null,LOADED_REV=0,SKIPMERGE=0;
+var NX_BAD=/__xss|\bon(?:error|load|click|mouseover)\s*=|<\s*script|javascript:/i;
 function nxClean(o,d){d=d||0;if(d>8||o==null)return o;if(typeof o==='string'){return /[<>]/.test(o)?o.replace(/</g,'\uFF1C').replace(/>/g,'\uFF1E'):o}
-  if(Array.isArray(o)){for(var i=0;i<o.length;i++)o[i]=nxClean(o[i],d+1);return o}
+  if(Array.isArray(o)){
+    if(d<=3)for(var j=o.length-1;j>=0;j--){var it=o[j];if(it&&typeof it==='object'||typeof it==='string'){var sj='';try{sj=typeof it==='string'?it:JSON.stringify(it)}catch(e){}if(NX_BAD.test(sj))o.splice(j,1)}}
+    for(var i=0;i<o.length;i++)o[i]=nxClean(o[i],d+1);return o}
   if(typeof o==='object'){for(var k in o){if(Object.prototype.hasOwnProperty.call(o,k))o[k]=nxClean(o[k],d+1)}}return o}
 function load(){
   try{var raw=localStorage.getItem(STORAGE_KEY);if(raw){STORE=JSON.parse(raw);if(STORE&&STORE.vehicles){nxClean(STORE);LOADED_REV=STORE._rev||0;if(!STORE.org)STORE.org={name:'Auto Norte, Lda.',city:'Braga'};STORE.audit=STORE.audit||[];ensureFeat();return;}}}catch(e){}
@@ -1162,7 +1165,7 @@ function save(){try{nxClean(STORE);
   if(cur&&!SKIPMERGE&&(cur._rev||0)>LOADED_REV)mergeStore(cur);
   SKIPMERGE=0;STORE._rev=Math.max(cur&&cur._rev||0,LOADED_REV)+1;LOADED_REV=STORE._rev;
   localStorage.setItem(STORAGE_KEY,JSON.stringify(STORE));cloudSchedule()}catch(e){if(!window.__qw){window.__qw=1;toast('Armazenamento do navegador cheio: algumas alterações podem não ficar guardadas.','err')}}}
-function logActivity(text,kind){STORE.activity.unshift({text:nxClean(String(text)),kind:kind||'blue',at:Date.now()});STORE.activity=STORE.activity.slice(0,10);}
+function logActivity(text,kind){STORE.activity.unshift({text:nxClean(String(text).slice(0,90)),kind:kind||'blue',at:Date.now()});STORE.activity=STORE.activity.slice(0,10);}
 function me(){return STORE.sellers.find(function(s){return s.id===STORE.me})||STORE.sellers[0]}
 function isAdmin(){return me().role==='owner'}
 function sellerName(id){var x=STORE.sellers.find(function(s){return s.id===id});return x?x.name:'—'}
