@@ -5,6 +5,12 @@
 set -euo pipefail
 APAGAR=0; DIAS=14
 for a in "$@"; do case "$a" in --apagar) APAGAR=1;; ''|*[!0-9]*) ;; *) DIAS="$a";; esac; done
+# Contas PROTEGIDAS (nunca apagadas): estes emails, qualquer email/stand com "demo",
+# e os emails que acrescentar (um por linha) em /etc/nexora/proteger-contas.txt
+PROT="'claudio.estarola@gmail.com','ricardoadsimoes@gmail.com'"
+if [ -f /etc/nexora/proteger-contas.txt ]; then
+  while IFS= read -r l; do l="${l//\'/}"; l="$(echo "$l" | tr -d '\r' | xargs)"; [ -n "$l" ] && PROT="$PROT,'${l,,}'"; done < /etc/nexora/proteger-contas.txt
+fi
 PSQL() { sudo -u postgres psql -d nexora -v ON_ERROR_STOP=1 -X "$@"; }
 
 # Última atividade de uma conta = a mais recente entre: criação, último login, sessões, dados guardados
@@ -21,6 +27,8 @@ from public.stands s
 left join public.subscriptions sb on sb.stand_id=s.id
 where not s.is_demo
   and coalesce(sb.plan,'free')='free'
+  and s.name not ilike '%demo%'
+  and not exists (select 1 from public.profiles p join auth.users u on u.id=p.id where p.stand_id=s.id and (lower(u.email) in ($PROT) or u.email ilike '%demo%'))
   and not exists (select 1 from public.profiles p join public.platform_admins a on a.user_id=p.id where p.stand_id=s.id);
 delete from _inativas where ultima > now() - interval '$DIAS days';
 SQL
