@@ -70,3 +70,101 @@ end $$;
 
 revoke all on function public.admin_set_suspended(uuid, boolean), public.admin_delete_stand(uuid) from public, anon;
 grant execute on function public.admin_accounts(), public.admin_set_suspended(uuid, boolean), public.admin_delete_stand(uuid) to authenticated;
+
+-- ---------------------------------------------------------------- Admin: área financeira
+create table if not exists public.fin_entries (
+  id bigserial primary key,
+  kind text not null check (kind in ('receita','despesa')),
+  entry_date date not null default current_date,
+  description text not null check (char_length(description) between 1 and 200),
+  category text not null default 'Outras' check (char_length(category) between 1 and 60),
+  party text check (party is null or char_length(party) <= 120),
+  net numeric(12,2) not null check (net >= 0 and net < 100000000),
+  vat_pct numeric(5,2) not null default 23 check (vat_pct between 0 and 100),
+  gross numeric(12,2) generated always as (round(net * (1 + vat_pct / 100), 2)) stored,
+  status text not null default 'pago' check (status in ('pago','pendente')),
+  due_date date,
+  paid_date date,
+  method text check (method is null or char_length(method) <= 40),
+  doc_ref text check (doc_ref is null or char_length(doc_ref) <= 60),
+  notes text check (notes is null or char_length(notes) <= 500),
+  source_key text unique,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists fin_entries_date_idx on public.fin_entries(entry_date desc);
+alter table public.fin_entries enable row level security;
+revoke all on public.fin_entries from public, anon, authenticated;
+do $$ begin
+  if exists (select 1 from pg_roles where rolname = 'nexora') then
+    execute 'alter table public.fin_entries owner to nexora';
+    execute 'alter sequence public.fin_entries_id_seq owner to nexora';
+  end if;
+end $$;
+
+create or replace function public.admin_fin_list() returns jsonb
+language plpgsql stable security definer set search_path to 'public', 'pg_catalog'
+as $$
+begin
+  if not public.is_platform_admin() then raise exception 'forbidden'; end if;
+  return coalesce((select jsonb_agg(to_jsonb(e) order by e.entry_date desc, e.id desc) from public.fin_entries e), '[]'::jsonb);
+end $$;
+
+create or replace function public.admin_fin_save(p jsonb) returns jsonb
+language plpgsql security definer set search_path to 'public', 'pg_catalog'
+as $$
+declare r public.fin_entries; i bigint := nullif(p->>'id','')::bigint;
+        st text := coalesce(nullif(p->>'status',''),'pago'); pd date := nullif(p->>'paid_date','')::date;
+begin
+  if not public.is_platform_admin() then raise exception 'forbidden'; end if;
+  if st = 'pago' and pd is null then pd := coalesce(nullif(p->>'entry_date','')::date, current_date); end if;
+  if st = 'pendente' then pd := null; end if;
+  if i is null then
+    insert into public.fin_entries(kind, entry_date, description, category, party, net, vat_pct, status, due_date, paid_date, method, doc_ref, notes)
+    values (p->>'kind', coalesce(nullif(p->>'entry_date','')::date, current_date), btrim(p->>'description'), coalesce(nullif(btrim(p->>'category'),''),'Outras'),
+            nullif(btrim(p->>'party'),''), (p->>'net')::numeric, coalesce(nullif(p->>'vat_pct','')::numeric, 23), st,
+            nullif(p->>'due_date','')::date, pd, nullif(btrim(p->>'method'),''), nullif(btrim(p->>'doc_ref'),''), nullif(btrim(p->>'notes'),''))
+    returning * into r;
+  else
+    update public.fin_entries set kind = p->>'kind', entry_date = coalesce(nullif(p->>'entry_date','')::date, entry_date),
+      description = btrim(p->>'description'), category = coalesce(nullif(btrim(p->>'category'),''),'Outras'), party = nullif(btrim(p->>'party'),''),
+      net = (p->>'net')::numeric, vat_pct = coalesce(nullif(p->>'vat_pct','')::numeric, 23), status = st,
+      due_date = nullif(p->>'due_date','')::date, paid_date = pd, method = nullif(btrim(p->>'method'),''),
+      doc_ref = nullif(btrim(p->>'doc_ref'),''), notes = nullif(btrim(p->>'notes'),''), updated_at = now()
+    where id = i returning * into r;
+    if not found then raise exception 'Lançamento não encontrado'; end if;
+  end if;
+  return to_jsonb(r);
+end $$;
+
+create or replace function public.admin_fin_delete(p_id bigint) returns jsonb
+language plpgsql security definer set search_path to 'public', 'pg_catalog'
+as $$
+begin
+  if not public.is_platform_admin() then raise exception 'forbidden'; end if;
+  delete from public.fin_entries where id = p_id;
+  return jsonb_build_object('ok', true);
+end $$;
+
+-- Importa para o mês indicado a receita (estimada em duodécimos, IVA 23% incluído no preço) das subscrições pagas ativas. Não duplica.
+create or replace function public.admin_fin_import_subs(p_month date) returns jsonb
+language plpgsql security definer set search_path to 'public', 'auth', 'pg_catalog'
+as $$
+declare m date := date_trunc('month', coalesce(p_month, current_date))::date; n int;
+begin
+  if not public.is_platform_admin() then raise exception 'forbidden'; end if;
+  with ins as (
+    insert into public.fin_entries(kind, entry_date, description, category, party, net, vat_pct, status, paid_date, method, source_key)
+    select 'receita', m, 'Subscrição ' || sb.plan || ' (' || to_char(m,'MM/YYYY') || ')', 'Subscrições', s.name,
+      round((case sb.plan when 'pro_mensal' then 19.9 when 'pro_trimestral' then 53.7/3 when 'pro_anual' then 179.0/12 else 0 end)
+            * (100 - coalesce(sb.discount_pct,0)) / 100.0 / 1.23, 2),
+      23, 'pago', m, 'Stripe', 'sub:' || s.id || ':' || to_char(m,'YYYY-MM')
+    from public.subscriptions sb join public.stands s on s.id = sb.stand_id
+    where sb.plan <> 'free' and sb.status = 'active' and not s.is_demo
+    on conflict (source_key) do nothing returning 1)
+  select count(*) into n from ins;
+  return jsonb_build_object('ok', true, 'importadas', n);
+end $$;
+
+revoke all on function public.admin_fin_list(), public.admin_fin_save(jsonb), public.admin_fin_delete(bigint), public.admin_fin_import_subs(date) from public, anon;
+grant execute on function public.admin_fin_list(), public.admin_fin_save(jsonb), public.admin_fin_delete(bigint), public.admin_fin_import_subs(date) to authenticated;
