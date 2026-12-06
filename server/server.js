@@ -9,6 +9,7 @@ const register = require('./lib/register');
 const stripe = require('./lib/stripe');
 const reviews = require('./lib/reviews');
 const sysinfo = require('./lib/sysinfo');
+const backups = require('./lib/backups');
 
 const PORT = parseInt(process.env.PORT || '3000', 10);
 const HOST = process.env.HOST || '127.0.0.1';
@@ -162,6 +163,10 @@ async function route(req, res) {
     let b; try { b = JSON.parse((await readBody(req, 2000)) || '{}'); } catch (e) { return send(res, 400, { error: 'Pedido inválido.' }); }
     const out = await reviews.adminAct(pool, b);
     return send(res, out.status, out.body);
+  }
+  if (p === '/functions/v1/backups') {
+    if (!(await requireAdmin(req))) return send(res, 403, { error: 'forbidden' });
+    return send(res, 200, backups.snapshot());
   }
   if (p === '/functions/v1/vps-status') {
     if (!(await requireAdmin(req))) return send(res, 403, { error: 'forbidden' });

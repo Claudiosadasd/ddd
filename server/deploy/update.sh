@@ -33,6 +33,9 @@ if [ -d /var/www/nexora/.git ]; then
   git -c safe.directory='*' -C /var/www/nexora reset -q --hard origin/main
 else echo "AVISO: /var/www/nexora não é um clone git; site não atualizado."; fi
 
+echo "==> Cópias de segurança (diária + 5 min) e estado para o painel"
+bash "$APP/deploy/backups.sh" || echo "AVISO: as cópias de segurança não ficaram instaladas; ver acima."
+
 echo "==> 5/5 A reiniciar a API"
 systemctl restart nexora-api
 for i in 1 2 3 4 5 6 7 8 9 10; do curl -fsS http://127.0.0.1:3000/health >/dev/null 2>&1 && break; sleep 1; done
