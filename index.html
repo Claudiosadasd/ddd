@@ -339,10 +339,28 @@ body.locked .auth{display:grid}
 .rail-logo{width:34px;height:34px;border-radius:9px;flex:0 0 auto;display:block;transition:transform .5s cubic-bezier(.2,.8,.2,1)}
 .rail-brand:hover .rail-logo{transform:perspective(200px) rotateY(180deg)}
 .auth-brand img{width:34px;height:34px;border-radius:9px;display:block}
-.auth-logo{display:block;width:100%;max-width:520px;height:auto;margin:0 auto 14px}
 .auth-card .auth-proof{display:flex;justify-content:center;width:max-content;max-width:100%;margin:0 auto 22px;padding:7px 18px;font-size:14px;color:#0B1630;background:#fff;border:1px solid #d9d3c4}
 .auth-card .auth-proof b{color:#2A56E0;font-size:20px}
 .auth-card .auth-proof[hidden]{display:none}
+/* polimento visual do ecrã de entrada (mesmas cores e estrutura) */
+.auth-hero{background:radial-gradient(880px 460px at 88% -8%,rgba(42,86,224,.30),transparent 62%),radial-gradient(680px 420px at -8% 108%,rgba(42,86,224,.16),transparent 58%),var(--navy)}
+.auth-card{max-width:450px;background:#fff;border:1px solid #e6e1d4;border-radius:18px;padding:30px 28px 24px;box-shadow:0 1px 2px rgba(11,22,48,.04),0 22px 48px -22px rgba(11,22,48,.28)}
+.auth-card .auth-proof{margin:0 auto 20px;font-weight:600;background:#f6f8ff;border-color:#d7e0fb;gap:10px}
+.auth-card .auth-proof::before{content:"";width:8px;height:8px;border-radius:50%;background:#16a34a;box-shadow:0 0 0 0 rgba(22,163,74,.5);animation:livedot 2.2s ease-out infinite}
+@keyframes livedot{0%{box-shadow:0 0 0 0 rgba(22,163,74,.5)}70%,100%{box-shadow:0 0 0 8px rgba(22,163,74,0)}}
+.auth-tabs button{transition:color .15s,border-color .15s}.auth-tabs button:hover{color:var(--ink)}
+.auth input{transition:border-color .15s,box-shadow .15s}.auth input:focus{box-shadow:0 0 0 4px rgba(42,86,224,.14)}
+.auth .submit{box-shadow:0 10px 20px -10px rgba(42,86,224,.65);transition:background .15s,transform .15s,box-shadow .15s}
+.auth .submit:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 14px 24px -10px rgba(42,86,224,.7)}
+.auth .btn-ghost{transition:border-color .15s,background .15s,transform .15s}.auth .btn-ghost:hover{border-color:var(--accent);background:#f6f8ff;transform:translateY(-1px)}
+.auth-vid .auth-ad{box-shadow:0 22px 44px -20px rgba(0,0,0,.65);border-color:rgba(255,255,255,.16)}
+.auth-vid .auth-ad:hover,.auth-vid .auth-ad:focus-visible{transform:translateY(-2px);box-shadow:0 26px 50px -20px rgba(42,86,224,.55)}
+.auth-pr{transition:border-color .15s,background .15s}.auth-pr:hover{border-color:rgba(255,255,255,.4);background:rgba(255,255,255,.07)}
+.auth-spec{transition:background .15s}
+.auth-hero h1{text-wrap:balance}
+@media(min-width:861px){.auth-side{align-items:flex-start;padding-top:72px}}
+@media(max-width:860px){.auth-card{padding:24px 18px 20px;border-radius:16px}}
+@media(prefers-reduced-motion:reduce){.auth-card .auth-proof::before{animation:none}.auth .submit,.auth .btn-ghost,.auth-vid .auth-ad{transition:none}}
 .stage3d{perspective:1300px;height:clamp(200px,24vh,300px);display:grid;place-items:center;margin:-8px 0}
 .tilt{transform-style:preserve-3d;transition:transform .25s ease-out;width:min(520px,92%)}
 .obj{position:relative;transform-style:preserve-3d;animation:sway 10s ease-in-out infinite}
@@ -354,7 +372,7 @@ body.locked .auth{display:grid}
 .chip{position:absolute;right:-22px;top:-34px;width:clamp(64px,7vw,92px);height:auto;transform:translateZ(74px);border-radius:20px;filter:drop-shadow(0 18px 18px rgba(0,0,0,.45));animation:bob 4.6s ease-in-out infinite}
 @keyframes sway{0%,100%{transform:rotateX(9deg) rotateY(-20deg)}50%{transform:rotateX(4deg) rotateY(16deg)}}
 @keyframes bob{0%,100%{transform:translateZ(74px) translateY(0)}50%{transform:translateZ(86px) translateY(-9px)}}
-@media(min-width:1600px){.auth-hero{padding:56px 88px}.auth-hero h1{font-size:60px}.auth-hero .lead{font-size:17px}.auth-spec b{font-size:15px}.auth-spec span{font-size:13px}.auth-card{max-width:460px}.auth-logo{width:300px}.auth input{font-size:15px;padding:13px 14px}.tilt{width:560px}}
+@media(min-width:1600px){.auth-hero{padding:56px 88px}.auth-hero h1{font-size:60px}.auth-hero .lead{font-size:17px}.auth-spec b{font-size:15px}.auth-spec span{font-size:13px}.auth-card{max-width:460px}.auth input{font-size:15px;padding:13px 14px}.tilt{width:560px}}
 @media(max-height:820px) and (min-width:861px){.stage3d{height:170px}.auth-hero{gap:18px;padding-top:30px;padding-bottom:30px}}
 @media(max-width:860px){.stage3d{height:190px}}
 @media(prefers-reduced-motion:reduce){.obj,.chip{animation:none}.obj{transform:rotateX(6deg) rotateY(-12deg)}}
@@ -564,16 +582,6 @@ body.locked .bnav{display:none!important}
 .auth-ad i{position:absolute;left:6px;bottom:6px;width:22px;height:22px;border-radius:50%;background:rgba(11,22,48,.78);display:grid;place-items:center}
 .auth-ad i:after{content:"";margin-left:2px;border-left:7px solid #fff;border-top:4.5px solid transparent;border-bottom:4.5px solid transparent}
 .auth-ad b{position:absolute;right:6px;bottom:6px;font:600 10px var(--mono);color:#fff;background:rgba(11,22,48,.78);padding:2px 5px;border-radius:3px}
-.rv-box{margin-top:18px;padding:16px 18px;border:1px solid var(--navy-line);border-radius:10px;background:rgba(255,255,255,.04);color:#c9d3ea}
-.rv-box h3{margin:0 0 4px;font-size:14px;letter-spacing:.02em;color:#fff}
-.rv-sum{font-size:12px;color:#8d9ab8;margin-bottom:10px}
-.rv-list{display:grid;gap:10px;max-height:230px;overflow:auto;margin-bottom:12px}
-.rv-item{border-left:2px solid #2A56E0;padding:2px 0 2px 10px;font-size:13px;line-height:1.45}
-.rv-item b{color:#fff}.rv-item .st{color:#f5b942;letter-spacing:1px}.rv-item small{display:block;color:#8d9ab8}
-.rv-form{display:grid;gap:8px}
-.rv-form input,.rv-form textarea,.rv-form select{width:100%;box-sizing:border-box;padding:8px 10px;border-radius:6px;border:1px solid var(--navy-line);background:#0B1630;color:#fff;font:inherit;font-size:13px}
-.rv-form button{justify-self:start}
-.rv-msg{font-size:12px;min-height:16px}
 .lr-link{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid #d6453d;border-radius:4px;background:#fff;color:#b3261e!important;font-weight:700;font-size:12px;text-decoration:none!important}
 .lr-link:hover{background:#fdecea}
 label.search{position:relative}
@@ -708,11 +716,8 @@ body.mob .pwr span{display:none}
   </section>
   <section class="auth-side">
     <div class="auth-card">
-      <img class="auth-logo" src="nexora-logo-hd.svg" alt="Nexora Auto" width="720" height="138" decoding="async">
       <p class="auth-proof" id="proofStands" hidden><b id="proofN">0</b> <span id="proofT">stands na Nexora</span></p>
       <div class="auth-tabs" role="tablist"><button type="button" class="on" data-auth-tab="login" role="tab">Entrar</button><button type="button" data-auth-tab="register" role="tab">Criar conta</button></div>
-      <div class="rv-box" id="rvBox"><h3>Opiniões dos clientes</h3><div class="rv-sum" id="rvSum">A carregar…</div><div class="rv-list" id="rvList"></div>
-        <form class="rv-form" id="rvForm" autocomplete="off"><input id="rvName" placeholder="O seu nome" maxlength="60" required><input id="rvStand" placeholder="Stand (opcional)" maxlength="60"><select id="rvStars" aria-label="Avaliação"><option value="5">★★★★★ Excelente</option><option value="4">★★★★☆ Muito bom</option><option value="3">★★★☆☆ Bom</option><option value="2">★★☆☆☆ Fraco</option><option value="1">★☆☆☆☆ Mau</option></select><textarea id="rvText" rows="3" placeholder="Escreva a sua opinião sobre a Nexora" maxlength="600" required></textarea><input id="rvHp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px"><button class="btn" type="submit">Enviar opinião</button><div class="rv-msg" id="rvMsg"></div></form></div>
 
       <form id="formLogin" class="on" autocomplete="on" novalidate>
         <label>Email<input type="email" id="loginEmail" autocomplete="username" placeholder="nome@stand.pt" required></label>
@@ -3871,31 +3876,6 @@ ensureDemo().then(function(){
     else if(e.target===m||e.target.id==='advClose')close();
   });
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!m.hidden)close()});
-})();
-</script>
-<script>
-/* Opiniões dos clientes: lê as aprovadas e envia novas (ficam a aguardar validação) */
-(function(){
-  var API='https://nexora-auto.com/functions/v1/reviews';
-  var $=function(i){return document.getElementById(i)};
-  var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
-  function stars(n){return '★★★★★'.slice(0,n)+'☆☆☆☆☆'.slice(0,5-n)}
-  function load(){
-    fetch(API).then(function(r){return r.ok?r.json():null}).then(function(d){
-      if(!d||!$('rvList'))return;
-      $('rvSum').textContent=d.count?(d.avg.toFixed(1).replace('.',',')+' / 5 · '+d.count+(d.count===1?' opinião':' opiniões')):'Ainda sem opiniões. Seja o primeiro a avaliar.';
-      $('rvList').innerHTML=d.items.map(function(x){return '<div class="rv-item"><span class="st">'+stars(x.stars)+'</span> <b>'+esc(x.name)+'</b>'+(x.stand?' · '+esc(x.stand):'')+'<div>'+esc(x.text)+'</div></div>'}).join('');
-    }).catch(function(){if($('rvSum'))$('rvSum').textContent='Opiniões indisponíveis de momento.'});
-  }
-  document.addEventListener('submit',function(e){
-    if(e.target.id!=='rvForm')return;e.preventDefault();
-    var m=$('rvMsg'),btn=e.target.querySelector('button');m.style.color='#c9d3ea';m.textContent='A enviar…';btn.disabled=true;
-    fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:$('rvName').value,stand:$('rvStand').value,stars:+$('rvStars').value,text:$('rvText').value,hp:$('rvHp').value})})
-    .then(function(r){return r.json().catch(function(){return {}}).then(function(j){return {ok:r.ok,j:j}})})
-    .then(function(o){if(o.ok){m.style.color='#47cd89';m.textContent=o.j.message||'Obrigado!';e.target.reset()}else{m.style.color='#f97066';m.textContent=o.j.error||'Não foi possível enviar.'}})
-    .catch(function(){m.style.color='#f97066';m.textContent='Sem ligação. Tente novamente.'}).then(function(){btn.disabled=false});
-  });
-  load();setInterval(load,120000);
 })();
 </script>
 <script>
