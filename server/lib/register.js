@@ -122,6 +122,20 @@ async function handle(pool, b, ip, fetchImpl) {
     return J(200, { ok: true, manual: !!s.manual });
   }
 
+  if (action === 'show') {
+    if (!cfg.manual) return J(200, { ok: true, manual: false });
+    if (await limited(pool, ip, 'sh', 30, 3600)) return J(429, { error: 'Demasiados pedidos. Tenta mais tarde.' });
+    const u = await findUser(pool, email);
+    if (!u || u.email_confirmed_at) return J(200, { ok: true, manual: true, none: true });
+    let row = (await pool.query('select code from pending_codes where email = $1 and expires_at > now()', [email])).rows[0];
+    if (!row) {
+      const s = await sendCode(pool, cfg, email, String((u.raw_user_meta_data || {}).full_name || ''), fetchImpl, String((u.raw_user_meta_data || {}).stand_name || ''));
+      if (s.err) return J(429, { error: s.err });
+      row = (await pool.query('select code from pending_codes where email = $1', [email])).rows[0];
+    }
+    return J(200, { ok: true, manual: true, code: row ? row.code : null });
+  }
+
   if (action === 'verify') {
     if (await limited(pool, ip, 'ver', 40, 3600)) return J(429, { error: 'Demasiadas tentativas. Tenta mais tarde.' });
     const code = String(b.code || '').trim();
