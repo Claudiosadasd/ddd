@@ -744,7 +744,7 @@ body.mob .pwr span{display:none}
 
       <form id="formCode" hidden autocomplete="off" novalidate>
         <h3 style="margin:0 0 6px">Confirma o teu registo</h3>
-        <p id="codeMsg" style="margin:0 0 12px;color:var(--muted,#5b6578);font-size:14px">Enviámos um código de 4 dígitos para o teu email.</p>
+        <p id="codeMsg" style="margin:0 0 12px;color:var(--muted,#5b6578);font-size:14px">Enviámos um código de 4 dígitos para o teu email.</p><p style="margin:0 0 12px;font-size:13px"><a id="codePage" href="confirmar.html" target="_blank" rel="noopener" style="color:#2A56E0;font-weight:600">Abrir página de confirmação noutro separador</a></p>
         <label>Código de 4 dígitos<input type="text" id="codeInput" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="one-time-code" style="font-size:30px;letter-spacing:12px;text-align:center" placeholder="••••"></label>
         <p class="err" id="codeErr" role="alert"></p>
         <button class="submit" id="codeSubmit" type="submit">Confirmar</button>
@@ -3495,7 +3495,7 @@ function openCode(email,pass){
   CODE_CTX={email:email,pass:pass};
   document.getElementById('formRegister').classList.remove('on');document.getElementById('formLogin').classList.remove('on');
   var f=document.getElementById('formCode');f.hidden=false;f.classList.add('on');
-  document.getElementById('codeMsg').textContent='Enviámos um código de 4 dígitos para '+email+'. Introduz-o abaixo.';
+  document.getElementById('codeMsg').textContent='Enviámos um código de 4 dígitos para '+email+'. Introduz-o abaixo.';document.getElementById('codePage').href='confirmar.html?email='+encodeURIComponent(email);
   document.getElementById('codeErr').textContent='';document.getElementById('codeInput').value='';
   setTimeout(function(){document.getElementById('codeInput').focus()},50);
 }

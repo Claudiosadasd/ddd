@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://nexora-auto.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<title>Confirmar conta · Nexora Auto Pro</title>
+<link rel="icon" href="favicon-32.png">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--navy:#0B1630;--blue:#2A56E0;--cream:#F2EFE8}
+body{font-family:"Segoe UI",Inter,system-ui,-apple-system,Arial,sans-serif;background:var(--navy);color:#fff;min-height:100vh}
+.wrap{display:grid;grid-template-columns:1.05fr 1fr;min-height:100vh}
+.hero{position:relative;background:#0B1630 url(img/confirmar-praia.jpg) center/cover;display:flex;flex-direction:column;justify-content:space-between;padding:44px 48px}
+.hero:before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,22,48,.55),rgba(11,22,48,.2) 30%,rgba(11,22,48,.92))}
+.hero>*{position:relative;z-index:1}
+.logo{align-self:flex-start;display:inline-block;background:#fff;border-radius:14px;padding:12px 20px}
+.logo img{height:40px;display:block}
+.hero h2{font-size:38px;line-height:1.1;letter-spacing:-.02em;margin-bottom:14px}
+.hero p{font-size:18px;opacity:.88;max-width:460px;line-height:1.45}
+.pics{display:flex;gap:12px;margin-top:26px}
+.pics div{width:150px;height:96px;border-radius:12px;background-size:cover;background-position:center;border:2px solid rgba(255,255,255,.25)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.chips span{font-size:13px;font-weight:600;background:rgba(42,86,224,.9);padding:7px 12px;border-radius:999px}
+.panel{background:var(--cream);color:var(--navy);display:flex;align-items:center;justify-content:center;padding:40px 28px}
+.card{width:100%;max-width:420px}
+.tag{display:inline-block;background:var(--blue);color:#fff;font-weight:700;font-size:12px;letter-spacing:.18em;padding:7px 12px;border-radius:6px}
+h1{font-size:34px;letter-spacing:-.02em;margin:18px 0 10px;line-height:1.1}
+.sub{font-size:16px;color:#3a4566;line-height:1.5;margin-bottom:22px}
+label{display:block;font-weight:600;font-size:14px;margin:0 0 6px}
+input.em{width:100%;border:1.5px solid #c9cfdd;border-radius:12px;padding:14px 16px;font-size:16px;background:#fff;margin-bottom:20px}
+.codes{display:flex;gap:12px;margin-bottom:8px}
+.codes input{flex:1;min-width:0;text-align:center;font-size:34px;font-weight:700;border:2px solid #c9cfdd;border-radius:14px;padding:14px 0;background:#fff;color:var(--navy)}
+input:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 4px rgba(42,86,224,.15)}
+.err{min-height:22px;font-size:14px;color:#c0262d;font-weight:600;margin:6px 0 10px}
+.btn{width:100%;border:0;border-radius:14px;background:var(--blue);color:#fff;font-size:18px;font-weight:700;padding:16px;cursor:pointer}
+.btn:disabled{opacity:.55;cursor:default}
+.lnk{background:none;border:0;color:var(--blue);font-weight:600;font-size:15px;cursor:pointer;margin-top:16px;padding:4px 0}
+.ok{display:none;text-align:center}
+.ok .tick{width:84px;height:84px;border-radius:50%;background:var(--blue);margin:0 auto 18px;display:flex;align-items:center;justify-content:center}
+.ok svg{width:44px;height:44px}
+a.btn{display:block;text-decoration:none;text-align:center;margin-top:22px}
+.small{font-size:13px;color:#5b6578;margin-top:22px;line-height:1.5}
+@media(max-width:860px){.wrap{grid-template-columns:1fr}.hero{padding:26px 22px;min-height:300px}.hero h2{font-size:28px}.pics{display:none}.panel{padding:30px 20px 50px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <section class="hero">
+  <div class="logo"><img src="nexora-logo-hd.svg" alt="Nexora Auto Pro"></div>
+  <div>
+   <h2>Quase lá. O teu stand organizado começa já.</h2>
+   <p>Stock, clientes, vendas, comissões e IUC no mesmo sítio, feito para stands automóveis em Portugal.</p>
+   <div class="chips"><span>Viaturas</span><span>Clientes</span><span>Vendas</span><span>Comissões</span><span>IUC</span><span>Relatórios</span></div>
+   <div class="pics"><div style="background-image:url(img/confirmar-equipa.jpg)"></div><div style="background-image:url(img/confirmar-entrega.jpg)"></div></div>
+  </div>
+ </section>
+ <section class="panel">
+  <div class="card">
+   <div id="form">
+    <span class="tag">CONFIRMAR CONTA</span>
+    <h1>Introduz o teu código</h1>
+    <p class="sub">Enviámos um código de 4 dígitos para o teu e-mail. Escreve-o abaixo para ativar a conta.</p>
+    <div id="emRow"><label for="em">E-mail da conta</label><input class="em" id="em" type="email" autocomplete="email" placeholder="nome@stand.pt"></div>
+    <label>Código</label>
+    <div class="codes"><input inputmode="numeric" maxlength="1" aria-label="Dígito 1"><input inputmode="numeric" maxlength="1" aria-label="Dígito 2"><input inputmode="numeric" maxlength="1" aria-label="Dígito 3"><input inputmode="numeric" maxlength="1" aria-label="Dígito 4"></div>
+    <div class="err" id="err" role="alert"></div>
+    <button class="btn" id="go" type="button">Confirmar conta</button>
+    <button class="lnk" id="rs" type="button">Não recebi o código. Reenviar</button>
+    <p class="small">O código expira em 15 minutos. Se não o encontrares, vê a pasta de spam.</p>
+   </div>
+   <div class="ok" id="ok">
+    <div class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+    <h1>Conta confirmada!</h1>
+    <p class="sub">Já podes entrar na Nexora com o teu e-mail e palavra-passe.</p>
+    <a class="btn" href="/">Entrar na Nexora</a>
+   </div>
+  </div>
+ </section>
+</div>
+<script>
+(function(){
+var SB_URL='https://nexora-auto.com',SB_KEY='sb_publishable_RM3iti36Bxgl-gsX26tIoA_yTTImCzq';
+var $=function(i){return document.getElementById(i)},ins=[].slice.call(document.querySelectorAll('.codes input')),em=$('em'),err=$('err'),go=$('go'),busy=false;
+try{var q=new URLSearchParams(location.search).get('email');if(q){em.value=q.slice(0,160);$('emRow').style.display='none'}}catch(e){}
+function call(b){return fetch(SB_URL+'/functions/v1/nexora-register',{method:'POST',headers:{'apikey':SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(b)}).then(function(r){return r.json().catch(function(){return{}}).then(function(j){return{ok:r.ok,j:j}})})}
+function code(){return ins.map(function(i){return i.value}).join('')}
+function msg(t,ok){err.style.color=ok?'#1a7f4b':'';err.textContent=t||''}
+ins.forEach(function(el,i){
+ el.addEventListener('input',function(){el.value=el.value.replace(/\D/g,'').slice(-1);if(el.value&&ins[i+1])ins[i+1].focus();if(code().length===4)send()});
+ el.addEventListener('keydown',function(e){if(e.key==='Backspace'&&!el.value&&ins[i-1]){ins[i-1].focus()}});
+ el.addEventListener('paste',function(e){var t=(e.clipboardData||window.clipboardData).getData('text').replace(/\D/g,'').slice(0,4);if(!t)return;e.preventDefault();ins.forEach(function(x,k){x.value=t[k]||''});(ins[Math.min(t.length,3)]).focus();if(t.length===4)send()});
+});
+function send(){
+ if(busy)return;var e=em.value.trim().toLowerCase();
+ if(!e){msg('Escreve o e-mail da conta.');em.focus();return}
+ if(code().length!==4){msg('Introduz os 4 dígitos.');return}
+ busy=true;go.disabled=true;msg('');
+ call({action:'verify',email:e,code:code()}).then(function(r){
+  busy=false;go.disabled=false;
+  if(r.ok&&r.j.ok){$('form').style.display='none';$('ok').style.display='block';return}
+  msg(r.j.error||'Não foi possível confirmar. Tenta novamente.');
+  if(r.j.wrong||r.j.expired){ins.forEach(function(x){x.value=''});ins[0].focus()}
+ }).catch(function(){busy=false;go.disabled=false;msg('Sem ligação. Tenta novamente.')});
+}
+go.addEventListener('click',send);
+$('rs').addEventListener('click',function(){
+ var e=em.value.trim().toLowerCase();if(!e){msg('Escreve o e-mail da conta.');em.focus();return}
+ msg('');call({action:'resend',email:e}).then(function(r){msg(r.ok?'Novo código enviado. Verifica o teu e-mail.':(r.j.error||'Não foi possível reenviar.'),r.ok);ins.forEach(function(x){x.value=''});ins[0].focus()}).catch(function(){msg('Sem ligação. Tenta novamente.')});
+});
+(em.value?ins[0]:em).focus();
+})();
+</script>
+</body>
+</html>
