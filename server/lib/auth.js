@@ -73,4 +73,4 @@ async function getUser(pool, claims) {
 }
 
 const hashPassword = (pw) => bcrypt.hash(pw, 10);
-module.exports = { token, logout, getUser, hashPassword, userView };
+module.exports = { issue, token, logout, getUser, hashPassword, userView };

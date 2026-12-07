@@ -212,3 +212,11 @@ do $$ begin
     insert into public.app_secrets(k, v) values ('REQUIRE_EMAIL_CODE', '1') on conflict (k) do update set v = '1';
   end if;
 end $$;
+
+-- Acesso rápido por código de 8 dígitos (guardado só como hash)
+create table if not exists public.quick_codes (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  code_hash text not null unique,
+  created_at timestamptz not null default now()
+);
+alter table public.quick_codes enable row level security;

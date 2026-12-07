@@ -132,7 +132,7 @@ async function route(req, res) {
   if (p === '/functions/v1/nexora-register') {
     if (req.method !== 'POST') return send(res, 405, { error: 'Método inválido.' });
     let b; try { const raw = await readBody(req, 4000); b = JSON.parse(raw); } catch (e) { return send(res, 400, { error: 'Pedido inválido.' }); }
-    const out = await register.handle(pool, b, clientIp(req), fetch);
+    const out = await register.handle(pool, b, clientIp(req), fetch, JWT_SECRET);
     return send(res, out.status, out.body);
   }
   if (p === '/functions/v1/stripe-webhook') {

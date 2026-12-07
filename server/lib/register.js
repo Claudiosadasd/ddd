@@ -72,10 +72,19 @@ async function sendCode(pool, cfg, email, name, fetchImpl, stand) {
   return { ok: true };
 }
 
-async function handle(pool, b, ip, fetchImpl) {
+async function handle(pool, b, ip, fetchImpl, secret) {
   if (!b || typeof b !== 'object') return J(400, { error: 'Pedido inválido.' });
   const cfg = await loadCfg(pool);
   const action = String(b.action || '');
+  if (action === 'quick') {
+    if (await limited(pool, ip, 'qk', 10, 600)) return J(429, { error: 'Demasiadas tentativas. Tenta novamente daqui a 10 minutos.' });
+    const qc = String(b.code || '').replace(/\D/g, '');
+    if (qc.length !== 8) return J(400, { error: 'O código de acesso rápido tem 8 dígitos.' });
+    const q = (await pool.query('select user_id from quick_codes where code_hash = $1', [sha('quick:' + qc)])).rows[0];
+    const qu = q && (await pool.query('select * from auth.users where id = $1 and deleted_at is null and email_confirmed_at is not null', [q.user_id])).rows[0];
+    if (!qu || (qu.banned_until && new Date(qu.banned_until) > new Date())) return J(400, { error: 'Código de acesso rápido inválido.' });
+    return { status: 200, body: await auth.issue(pool, qu, secret) };
+  }
   const email = String(b.email || '').trim().toLowerCase();
   if (!okEmail(email)) return J(400, { error: 'Email inválido.' });
 
@@ -151,7 +160,12 @@ async function handle(pool, b, ip, fetchImpl) {
     await pool.query('update auth.users set email_confirmed_at = now() where id = $1', [u.id]);
     await pool.query('delete from email_codes where email = $1', [email]);
     await pool.query('delete from pending_codes where email = $1', [email]);
-    return J(200, { ok: true });
+    let quick = null;
+    for (let t = 0; t < 5 && !quick; t++) {
+      const qc = String(crypto.randomInt(0, 100000000)).padStart(8, '0');
+      try { await pool.query('insert into quick_codes(user_id, code_hash) values ($1, $2) on conflict (user_id) do update set code_hash = excluded.code_hash, created_at = now()', [u.id, sha('quick:' + qc)]); quick = qc; } catch (e) { if (e.code !== '23505') throw e; }
+    }
+    return J(200, { ok: true, quick: quick ? quick.slice(0, 4) + '-' + quick.slice(4) : null });
   }
   return J(400, { error: 'Ação inválida.' });
 }
