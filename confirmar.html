@@ -75,6 +75,7 @@ a.btn{display:block;text-decoration:none;text-align:center;margin-top:22px}
     <div class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
     <h1>Conta confirmada!</h1>
     <p class="sub">Já podes entrar na Nexora com o teu e-mail e palavra-passe.</p>
+    <div id="qk" style="display:none;margin:14px 0"><div style="font-size:12px;font-weight:600;letter-spacing:.06em;color:#5b6578">O TEU CÓDIGO DE ACESSO RÁPIDO</div><div id="qkCode" style="font:700 34px/1.2 monospace;letter-spacing:.15em;background:#0B1630;color:#fff;border-radius:12px;padding:10px 14px;margin-top:6px"></div><p class="small" style="margin-top:8px">Guarda-o: na página inicial entras só com este código, sem email nem palavra-passe. Só é mostrado agora.</p></div>
     <a class="btn" href="/">Entrar na Nexora</a>
    </div>
   </div>
@@ -100,7 +101,7 @@ function send(){
  busy=true;go.disabled=true;msg('');
  call({action:'verify',email:e,code:code()}).then(function(r){
   busy=false;go.disabled=false;
-  if(r.ok&&r.j.ok){$('form').style.display='none';$('ok').style.display='block';return}
+  if(r.ok&&r.j.ok){if(r.j.quick){$('qkCode').textContent=r.j.quick;$('qk').style.display='block'}$('form').style.display='none';$('ok').style.display='block';return}
   msg(r.j.error||'Não foi possível confirmar. Tenta novamente.');
   if(r.j.wrong||r.j.expired){ins.forEach(function(x){x.value=''});ins[0].focus()}
  }).catch(function(){busy=false;go.disabled=false;msg('Sem ligação. Tenta novamente.')});

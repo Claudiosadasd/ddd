@@ -724,6 +724,11 @@ body.mob .pwr span{display:none}
         <label>Palavra-passe<span class="pw"><input type="password" id="loginPass" autocomplete="current-password" required><button type="button" data-pw-toggle="loginPass">Mostrar</button></span></label>
         <p class="err" id="loginErr" role="alert"></p>
         <button class="submit" type="submit">Entrar</button>
+        <div id="quickBox" style="margin-top:16px;padding-top:14px;border-top:1px solid #dcd7ca">
+          <label style="margin:0">Acesso rápido · código de 8 dígitos<input type="text" id="quickCode" inputmode="numeric" maxlength="9" autocomplete="off" placeholder="0000-0000" style="font-size:22px;letter-spacing:6px;text-align:center"></label>
+          <p class="err" id="quickErr" role="alert"></p>
+          <button class="submit" type="button" id="quickGo" style="margin-top:6px">Entrar com o código</button>
+        </div>
         <div class="alt"><button type="button" data-auth-tab="register">Criar conta</button></div>
         <a class="btn btn-ghost app-hide" href="https://nexora-auto.com/downloads/nexora.apk" download="Nexora.apk" style="display:block;text-align:center;margin-top:12px;text-decoration:none">⬇ Descarregar app Android (APK)</a>
         <a class="btn btn-ghost app-hide" href="parcerias.html" target="_blank" rel="noopener" style="display:block;text-align:center;margin-top:8px;text-decoration:none">🤝 Parcerias e descontos para stands</a>
@@ -3468,6 +3473,16 @@ document.getElementById('formLogin').addEventListener('submit',function(e){
     loginReset(email);enterApp(r.acc,false);
   }).catch(function(){ldone();err.textContent='Não foi possível verificar a palavra-passe neste navegador. Confirma que o site é aberto em HTTPS.';});
 });
+(function(){var qi=document.getElementById('quickCode'),qe=document.getElementById('quickErr'),qb=document.getElementById('quickGo');
+qi.addEventListener('input',function(){var d=this.value.replace(/\D/g,'').slice(0,8);this.value=d.length>4?d.slice(0,4)+'-'+d.slice(4):d});
+function go(){var d=qi.value.replace(/\D/g,'');qe.style.color='';if(d.length!==8){qe.textContent='Introduz os 8 dígitos do teu código.';return}
+ qb.disabled=true;qe.textContent='';
+ regCall({action:'quick',code:d}).then(function(r){qb.disabled=false;
+  if(!r.ok||!r.j||!r.j.access_token){qe.textContent=(r.j&&r.j.error)||'Código inválido.';return}
+  sbSaveTok(r.j);var acc=sbAccFrom(r.j,(r.j.user&&r.j.user.email)||'');qi.value='';enterApp(acc,false);
+ }).catch(function(){qb.disabled=false;qe.textContent='Sem ligação ao servidor. Verifica a internet.'})}
+qb.addEventListener('click',go);qi.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();go()}});
+})();
 function syncReg(){document.getElementById('regSubmit').disabled=!(document.getElementById('regTerms').checked&&document.getElementById('regPro').checked)}
 document.getElementById('regTerms').addEventListener('change',syncReg);document.getElementById('regPro').addEventListener('change',syncReg);
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!document.getElementById('legalModal').hidden&&document.getElementById('legalModal').getAttribute('data-mode')!=='accept')hideLegal();});
