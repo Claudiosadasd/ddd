@@ -37,7 +37,7 @@ async function sendCode(pool, cfg, email, name, fetchImpl, stand) {
   const now = new Date();
   const cur = (await pool.query('select * from email_codes where email = $1', [email])).rows[0];
   let count = 1, win = now;
-  if (cur) {
+  if (cur && !cfg.manual) {
     if (now - new Date(cur.sent_at) < 45000) return { err: 'Aguarda cerca de 1 minuto antes de pedir novo código.' };
     if (now - new Date(cur.window_start) < 3600000) {
       if (cur.sent_count >= 5) return { err: 'Demasiados códigos pedidos. Tenta novamente daqui a 1 hora.' };
@@ -80,7 +80,6 @@ async function handle(pool, b, ip, fetchImpl) {
   if (!okEmail(email)) return J(400, { error: 'Email inválido.' });
 
   if (action === 'register') {
-    if (await limited(pool, ip, 'reg', 6, 3600)) return J(429, { error: 'Demasiados registos a partir desta ligação. Tenta novamente daqui a 1 hora.' });
     if (cfg.needCode && !cfg.manual && (!cfg.brevo || !cfg.sender)) return J(503, { error: 'O envio de emails ainda não está configurado.' });
     const password = String(b.password || '');
     if (password.length < 8 || password.length > 72 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) return J(400, { error: 'A palavra-passe deve ter entre 8 e 72 caracteres, com pelo menos uma letra e um número.' });
@@ -113,7 +112,6 @@ async function handle(pool, b, ip, fetchImpl) {
 
   if (action === 'resend') {
     if (!cfg.needCode) return J(200, { ok: true });
-    if (await limited(pool, ip, 'rs', 10, 3600)) return J(429, { error: 'Demasiados pedidos. Tenta mais tarde.' });
     if (!cfg.manual && (!cfg.brevo || !cfg.sender)) return J(503, { error: 'O envio de emails ainda não está configurado.' });
     const u = await findUser(pool, email);
     if (!u || u.email_confirmed_at) return J(200, { ok: true });
@@ -124,7 +122,6 @@ async function handle(pool, b, ip, fetchImpl) {
 
   if (action === 'show') {
     if (!cfg.manual) return J(200, { ok: true, manual: false });
-    if (await limited(pool, ip, 'sh', 30, 3600)) return J(429, { error: 'Demasiados pedidos. Tenta mais tarde.' });
     const u = await findUser(pool, email);
     if (!u || u.email_confirmed_at) return J(200, { ok: true, manual: true, none: true });
     let row = (await pool.query('select code from pending_codes where email = $1 and expires_at > now()', [email])).rows[0];
