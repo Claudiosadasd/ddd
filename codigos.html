@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="pt-PT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src https://nexora-auto.com; base-uri 'none'; form-action 'none'">
+<title>Códigos de ativação · Nexora</title>
+<style>
+:root{--navy:#0B1630;--cream:#F2EFE8;--blue:#2A56E0;--line:#dcd7ca}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,sans-serif;background:var(--cream);color:var(--navy);min-height:100vh}
+.top{background:var(--navy);color:#fff;padding:14px 20px;display:flex;align-items:center;gap:14px}.top b{letter-spacing:.08em;font-size:14px}.sp{flex:1}
+.wrap{max-width:720px;margin:0 auto;padding:24px 16px}
+h1{font-size:22px;margin:0 0 4px}.muted{color:#5b6578;font-size:14px;margin:0 0 18px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px}
+label{display:block;font-size:13px;font-weight:600;margin:0 0 12px}input{display:block;width:100%;margin-top:5px;padding:11px 12px;border:1px solid var(--line);border-radius:9px;font:inherit}
+button{font:inherit;font-weight:600;border:0;border-radius:9px;padding:11px 16px;background:var(--blue);color:#fff;cursor:pointer}button.sec{background:transparent;color:#fff;border:1px solid #ffffff55;padding:7px 12px}button:disabled{opacity:.6}
+.err{color:#b42318;font-size:13px;min-height:18px;margin-top:8px}.hide{display:none}
+.row{display:flex;align-items:center;gap:14px;padding:14px 4px;border-bottom:1px solid var(--line)}.row:last-child{border:0}
+.code{font:700 30px/1 'Space Grotesk',ui-monospace,monospace;letter-spacing:.18em;background:var(--navy);color:#fff;border-radius:10px;padding:10px 14px}
+.who{flex:1;min-width:0}.who b{display:block;overflow:hidden;text-overflow:ellipsis}.who span{font-size:13px;color:#5b6578}
+.empty{text-align:center;padding:36px 8px;color:#5b6578}
+</style></head><body>
+<div id="login" class="wrap" style="max-width:380px;margin-top:8vh"><h1>Códigos de ativação</h1><p class="muted">Acesso reservado à administração Nexora.</p>
+<form id="f" class="card"><label>Utilizador<input id="un" autocomplete="username" required></label><label>Palavra-passe<input id="pw" type="password" autocomplete="current-password" required></label><button id="lb" style="width:100%">Entrar</button><div class="err" id="le"></div></form></div>
+<div id="app" class="hide"><div class="top"><b>NEXORA · CÓDIGOS</b><span class="sp"></span><span id="who" style="font-size:13px;opacity:.8"></span><button class="sec" id="out">Sair</button></div>
+<div class="wrap"><h1>Contas à espera de código</h1><p class="muted">Dá o código ao cliente (telefone, WhatsApp…). Quando ele o introduz e a conta é ativada, desaparece daqui. Lista atualizada a cada 10 s.</p><div class="card" id="list"></div></div></div>
+<script>
+var SB='https://nexora-auto.com',KEY='sb_publishable_RM3iti36Bxgl-gsX26tIoA_yTTImCzq',DOMAIN='@admin.nexora.invalid',S=null,T=null;
+var $=function(i){return document.getElementById(i)};
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function store(k,v){try{if(v===undefined)return sessionStorage.getItem(k);if(v===null)sessionStorage.removeItem(k);else sessionStorage.setItem(k,v)}catch(e){}return null}
+function api(path,body){var h={apikey:KEY,'Content-Type':'application/json',Authorization:'Bearer '+(S?S.access_token:KEY)};
+ return fetch(SB+path,{method:'POST',headers:h,body:JSON.stringify(body||{})}).then(function(r){return r.text().then(function(t){var j=null;try{j=t?JSON.parse(t):null}catch(e){}if(!r.ok){var e=new Error((j&&(j.message||j.msg||j.error_description))||('Erro '+r.status));e.status=r.status;throw e}return j})})}
+function refresh(){if(!S||Date.now()<S.exp)return Promise.resolve();return api('/auth/v1/token?grant_type=refresh_token',{refresh_token:S.refresh_token}).then(function(s){S.access_token=s.access_token;S.refresh_token=s.refresh_token;S.exp=Date.now()+s.expires_in*1000-60000;store('cod',JSON.stringify(S))})}
+function load(){refresh().then(function(){return api('/rest/v1/rpc/admin_pending_codes')}).then(function(l){l=l||[];
+ $('list').innerHTML=l.length?l.map(function(x){return '<div class="row"><div class="code">'+esc(x.code)+'</div><div class="who"><b>'+esc(x.email)+'</b><span>'+esc(x.full_name||'')+(x.stand_name?' · '+esc(x.stand_name):'')+' · pedido às '+new Date(x.created_at).toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'})+'</span></div></div>'}).join(''):'<div class="empty">Sem contas à espera. Quando um cliente criar conta, o código aparece aqui.</div>'
+}).catch(function(e){if(e.status===401||e.status===403){logout();$('le').textContent='Sessão expirada ou sem permissão.'}else $('list').innerHTML='<div class="empty">Erro: '+esc(e.message)+'</div>'})}
+function start(){$('login').classList.add('hide');$('app').classList.remove('hide');$('who').textContent=S.username||'';load();clearInterval(T);T=setInterval(load,10000)}
+function logout(){clearInterval(T);S=null;store('cod',null);$('app').classList.add('hide');$('login').classList.remove('hide');$('pw').value=''}
+$('out').onclick=logout;
+$('f').addEventListener('submit',function(e){e.preventDefault();$('le').textContent='';$('lb').disabled=true;
+ api('/auth/v1/token?grant_type=password',{email:$('un').value.toLowerCase().trim()+DOMAIN,password:$('pw').value}).then(function(s){
+  S={access_token:s.access_token,refresh_token:s.refresh_token,exp:Date.now()+s.expires_in*1000-60000};
+  return fetch(SB+'/rest/v1/platform_admins?select=username',{headers:{apikey:KEY,Authorization:'Bearer '+S.access_token}}).then(function(r){return r.json()}).then(function(r){
+   if(!r||!r.length){S=null;throw new Error('Esta conta não tem acesso de administração.')}S.username=r[0].username;store('cod',JSON.stringify(S));start()})
+ }).catch(function(er){$('le').textContent=er.status===400?'Utilizador ou palavra-passe incorretos.':er.message}).then(function(){$('lb').disabled=false})});
+try{var s0=JSON.parse(store('cod')||'null');if(s0&&s0.access_token){S=s0;start()}}catch(e){}
+</script></body></html>

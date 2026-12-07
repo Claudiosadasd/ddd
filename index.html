@@ -3486,16 +3486,16 @@ document.getElementById('formRegister').addEventListener('submit',function(e){
     if(r.j&&r.j.confirmed){return sbReq('/auth/v1/token?grant_type=password',{body:{email:email,password:p1}}).then(function(t){
       if(t.ok){sbSaveTok(t.j);var acc=sbAccFrom(t.j,email);acc.terms={version:TERMS_VERSION,at:new Date().toISOString(),professional:true};putAccounts(getAccounts().map(function(x){return x.id===acc.id?acc:x}));enterApp(acc,true,true)}
       else{showAuth('login');var le=document.getElementById('loginErr');le.style.color='#067647';le.textContent='Conta criada! Já podes entrar.'}})}
-    openCode(email,p1);
+    openCode(email,p1,r.j&&r.j.manual);
   }).catch(function(){rdone();err.style.color='';err.textContent='Sem ligação ao servidor. Verifica a internet.'});
 });
 function regCall(body){return fetch(SB_URL+'/functions/v1/nexora-register',{method:'POST',headers:{'apikey':SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(r){return r.json().catch(function(){return {}}).then(function(j){return {ok:r.ok,status:r.status,j:j}})})}
 var CODE_CTX=null;
-function openCode(email,pass){
-  CODE_CTX={email:email,pass:pass};
+function openCode(email,pass,manual){
+  CODE_CTX={email:email,pass:pass,manual:!!manual};
   document.getElementById('formRegister').classList.remove('on');document.getElementById('formLogin').classList.remove('on');
   var f=document.getElementById('formCode');f.hidden=false;f.classList.add('on');
-  document.getElementById('codeMsg').textContent='Enviámos um código de 4 dígitos para '+email+'. Introduz-o abaixo.';document.getElementById('codePage').href='confirmar.html?email='+encodeURIComponent(email);
+  document.getElementById('codeMsg').textContent=manual?'Conta criada para '+email+'. Pede o código de ativação de 4 dígitos à equipa Nexora e introduz-o abaixo.':'Enviámos um código de 4 dígitos para '+email+'. Introduz-o abaixo.';document.getElementById('codePage').href='confirmar.html?email='+encodeURIComponent(email);
   document.getElementById('codeErr').textContent='';document.getElementById('codeInput').value='';
   setTimeout(function(){document.getElementById('codeInput').focus()},50);
 }
@@ -3504,7 +3504,7 @@ document.getElementById('codeBack').addEventListener('click',function(){closeCod
 document.getElementById('codeInput').addEventListener('input',function(){this.value=this.value.replace(/\D/g,'').slice(0,4)});
 document.getElementById('codeResend').addEventListener('click',function(){
   if(!CODE_CTX)return;var e=document.getElementById('codeErr');e.style.color='';e.textContent='A enviar…';
-  regCall({action:'resend',email:CODE_CTX.email}).then(function(r){if(r.ok){e.style.color='#067647';e.textContent='Novo código enviado. O anterior deixou de valer.'}else e.textContent=(r.j&&r.j.error)||'Não foi possível reenviar.'}).catch(function(){e.textContent='Sem ligação ao servidor.'})});
+  regCall({action:'resend',email:CODE_CTX.email}).then(function(r){if(r.ok){e.style.color='#067647';e.textContent=(r.j&&r.j.manual)?'Novo código gerado. Pede-o à equipa Nexora; o anterior deixou de valer.':'Novo código enviado. O anterior deixou de valer.'}else e.textContent=(r.j&&r.j.error)||'Não foi possível reenviar.'}).catch(function(){e.textContent='Sem ligação ao servidor.'})});
 document.getElementById('formCode').addEventListener('submit',function(ev){
   ev.preventDefault();if(!CODE_CTX)return;
   var e=document.getElementById('codeErr'),code=document.getElementById('codeInput').value,b=document.getElementById('codeSubmit');e.style.color='';

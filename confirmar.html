@@ -61,7 +61,7 @@ a.btn{display:block;text-decoration:none;text-align:center;margin-top:22px}
    <div id="form">
     <span class="tag">CONFIRMAR CONTA</span>
     <h1>Introduz o teu código</h1>
-    <p class="sub">Enviámos um código de 4 dígitos para o teu e-mail. Escreve-o abaixo para ativar a conta.</p>
+    <p class="sub">Escreve abaixo o código de 4 dígitos que a equipa Nexora te indicou (ou que recebeste por e-mail) para ativar a conta.</p>
     <div id="emRow"><label for="em">E-mail da conta</label><input class="em" id="em" type="email" autocomplete="email" placeholder="nome@stand.pt"></div>
     <label>Código</label>
     <div class="codes"><input inputmode="numeric" maxlength="1" aria-label="Dígito 1"><input inputmode="numeric" maxlength="1" aria-label="Dígito 2"><input inputmode="numeric" maxlength="1" aria-label="Dígito 3"><input inputmode="numeric" maxlength="1" aria-label="Dígito 4"></div>
@@ -107,7 +107,7 @@ function send(){
 go.addEventListener('click',send);
 $('rs').addEventListener('click',function(){
  var e=em.value.trim().toLowerCase();if(!e){msg('Escreve o e-mail da conta.');em.focus();return}
- msg('');call({action:'resend',email:e}).then(function(r){msg(r.ok?'Novo código enviado. Verifica o teu e-mail.':(r.j.error||'Não foi possível reenviar.'),r.ok);ins.forEach(function(x){x.value=''});ins[0].focus()}).catch(function(){msg('Sem ligação. Tenta novamente.')});
+ msg('');call({action:'resend',email:e}).then(function(r){msg(r.ok?(r.j.manual?'Novo código gerado. Pede-o à equipa Nexora.':'Novo código enviado. Verifica o teu e-mail.'):(r.j.error||'Não foi possível reenviar.'),r.ok);ins.forEach(function(x){x.value=''});ins[0].focus()}).catch(function(){msg('Sem ligação. Tenta novamente.')});
 });
 (em.value?ins[0]:em).focus();
 })();
