@@ -44,7 +44,7 @@ async function sendCode(pool, cfg, email, name, fetchImpl) {
     }
   }
   const code = newCode();
-  const html = `<div style="font-family:Arial,sans-serif;max-width:480px;margin:auto;color:#0B1630"><h2 style="color:#2A56E0">NEXORA AUTO PRO</h2><p>Olá${name ? ' ' + name.replace(/[<>&"]/g, '') : ''},</p><p>O teu código de confirmação é:</p><p style="font-size:38px;letter-spacing:10px;font-weight:700;background:#F2EFE8;padding:14px 18px;border-radius:10px;text-align:center">${code}</p><p>Introduz este código na janela de confirmação do site da Nexora. Expira em 15 minutos.</p><p style="color:#5b6578;font-size:13px">Se não criaste esta conta, ignora este email.</p></div>`;
+  const html = `<div style="font-family:Arial,sans-serif;max-width:480px;margin:auto;color:#0B1630"><h2 style="color:#2A56E0">NEXORA AUTO PRO</h2><p>Olá${name ? ' ' + name.replace(/[<>&"]/g, '') : ''},</p><p>O teu código de confirmação é:</p><p style="font-size:38px;letter-spacing:10px;font-weight:700;background:#F2EFE8;padding:14px 18px;border-radius:10px;text-align:center">${code}</p><p>Introduz este código na janela de confirmação do site da Nexora ou abre a página de confirmação abaixo. Expira em 15 minutos.</p><p style="text-align:center"><a href="https://nexora-auto.com/confirmar.html?email=${encodeURIComponent(email)}" style="display:inline-block;background:#2A56E0;color:#fff;text-decoration:none;font-weight:700;padding:14px 26px;border-radius:10px">Abrir página de confirmação</a></p><p style="color:#5b6578;font-size:13px">Se não criaste esta conta, ignora este email.</p></div>`;
   let ok = false;
   try {
     const r = await fetchImpl('https://api.brevo.com/v3/smtp/email', {
