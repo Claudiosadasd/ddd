@@ -185,3 +185,30 @@ begin
     update public.stand_data set data = nd, rev = rev + 1, updated_at = now() where stand_id = r.stand_id;
   end loop;
 end $$;
+
+-- ---------------------------------------------------------------- códigos de ativação manuais
+-- Modo "manual": o cliente cria a conta, a página pede um código e o código aparece só na página de
+-- administração (codigos.html). Quando a conta é confirmada o código desaparece da lista.
+create table if not exists public.pending_codes (
+  email text primary key, code text not null, full_name text not null default '', stand_name text not null default '',
+  created_at timestamptz not null default now(), expires_at timestamptz not null
+);
+alter table public.pending_codes enable row level security;
+create or replace function public.admin_pending_codes()
+returns jsonb language plpgsql security definer set search_path to 'public', 'auth', 'pg_catalog'
+as $$
+begin
+  if not public.is_platform_admin() then raise exception 'forbidden'; end if;
+  delete from public.pending_codes where expires_at < now();
+  return coalesce((select jsonb_agg(jsonb_build_object('email', email, 'code', code, 'full_name', full_name,
+    'stand_name', stand_name, 'created_at', created_at, 'expires_at', expires_at) order by created_at desc) from public.pending_codes), '[]'::jsonb);
+end $$;
+revoke all on function public.admin_pending_codes() from public, anon;
+grant execute on function public.admin_pending_codes() to authenticated;
+-- migração única: passa a usar códigos manuais (pode voltar ao email com app_secrets CODE_MODE='email')
+do $$ begin
+  if not exists (select 1 from public.app_secrets where k = 'CODE_MODE') then
+    insert into public.app_secrets(k, v) values ('CODE_MODE', 'manual') on conflict (k) do nothing;
+    insert into public.app_secrets(k, v) values ('REQUIRE_EMAIL_CODE', '1') on conflict (k) do update set v = '1';
+  end if;
+end $$;
