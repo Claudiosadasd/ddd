@@ -16,11 +16,19 @@ button,input,select,textarea{font:inherit;color:inherit}
 .wrap{max-width:1180px;margin:0 auto;padding:16px}
 .top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
 .top .logo{font-weight:700;letter-spacing:.04em}.top .sp{flex:1}
-nav{display:flex;gap:4px;flex-wrap:wrap}
-nav button{background:none;border:0;padding:8px 12px;border-radius:8px;cursor:pointer;color:var(--muted);font-weight:600}
+nav{display:flex;gap:4px;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;flex:1 1 100%;order:3;padding-bottom:2px}
+nav::-webkit-scrollbar{display:none}
+nav button{background:none;border:0;padding:8px 12px;border-radius:8px;cursor:pointer;color:var(--muted);font-weight:600;white-space:nowrap;flex:none}
+@media(min-width:900px){nav{flex:1 1 auto;order:0}}
 nav button.on{background:var(--accent);color:#fff}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
-.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));margin-bottom:16px}
+.grid>*{min-width:0}
+h2 small{display:block;font-weight:400;font-size:13px;margin-top:2px}
+h4{margin:14px 0 4px;font-size:14px}
+.legend{font-size:13px;margin:2px 0 4px}.seg{display:flex;gap:6px;margin:8px 0}.seg .btn{padding:6px 12px}
+a.btn{text-decoration:none;display:inline-block}
+#lock{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px}#lock .card{max-width:380px;width:100%;margin:0}
 .kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
 .kpi b{display:block;font:700 26px "Space Grotesk",Inter,sans-serif}.kpi span{color:var(--muted);font-size:13px}
 .bar{height:10px;border-radius:6px;background:var(--line);overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;background:var(--accent)}
@@ -65,9 +73,11 @@ th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;le
   </div>
   <div class="wrap" id="main"></div>
 </div>
+<div id="lock" class="hide"><form class="card" id="lf"><h2>Bloqueado</h2><p class="muted">Sem atividade há alguns minutos. Introduza a palavra-passe de <b id="lu"></b> para continuar.</p><input id="lp" type="password" autocomplete="current-password" required><p><button class="btn" id="lk" type="submit">Desbloquear</button> <button type="button" class="btn sec" id="lo">Sair</button></p><div class="err" id="le2"></div></form></div>
 
 <script>
 var SB='https://nexora-auto.com',KEY='sb_publishable_RM3iti36Bxgl-gsX26tIoA_yTTImCzq';
+var LOCKED=false,LAST=Date.now(),IDLE_MS=5*60000;
 var S=null,DOMAIN='@admin.nexora.invalid',TAB='resumo',DATA={};
 var $=function(i){return document.getElementById(i)};
 function store(k,v){try{if(v===undefined)return sessionStorage.getItem(k);if(v===null)sessionStorage.removeItem(k);else sessionStorage.setItem(k,v)}catch(e){}return null}
@@ -88,6 +98,7 @@ function login(un,pw){
     return api('/rest/v1/platform_admins?select=username').then(function(r){
       if(!r||!r.length){S=null;throw new Error('Esta conta não tem acesso de administração.')}
       S.username=r[0].username;store('adm',JSON.stringify(S));
+      api('/rest/v1/rpc/admin_log',{method:'POST',body:{p_action:'login',p_detail:'painel'}}).catch(function(){});
     });
   });
 }
@@ -98,15 +109,24 @@ function refresh(){
   });
 }
 function call(path,opt){return refresh().then(function(){return api(path,opt)})}
-function logout(){S=null;store('adm',null);$('app').classList.add('hide');$('login').classList.remove('hide');$('pw').value=''}
+function logout(){LOCKED=false;$('lock').classList.add('hide');S=null;store('adm',null);$('app').classList.add('hide');$('login').classList.remove('hide');$('pw').value=''}
 
 $('f').addEventListener('submit',function(e){
   e.preventDefault();$('le').textContent='';$('lb').disabled=true;
   login($('un').value,$('pw').value).then(start).catch(function(er){$('le').textContent=er.status===400?'Utilizador ou palavra-passe incorretos.':er.message}).then(function(){$('lb').disabled=false});
 });
 $('out').onclick=logout;
+/* ===== Bloqueio por inatividade (5 min): pede a palavra-passe outra vez ===== */
+['pointerdown','keydown','touchstart','wheel'].forEach(function(ev){document.addEventListener(ev,function(){if(!LOCKED)LAST=Date.now()},{passive:true,capture:true})});
+function lockNow(){if(LOCKED||!S)return;LOCKED=true;$('lu').textContent=S.username;$('lock').classList.remove('hide');$('lp').value='';$('le2').textContent='';setTimeout(function(){$('lp').focus()},50)}
+function chkIdle(){if(S&&!LOCKED&&Date.now()-LAST>IDLE_MS)lockNow()}
+setInterval(chkIdle,10000);document.addEventListener('visibilitychange',function(){if(!document.hidden)chkIdle()});
+$('lf').addEventListener('submit',function(e){e.preventDefault();$('le2').textContent='';$('lk').disabled=true;
+  login(S.username,$('lp').value).then(function(){LOCKED=false;LAST=Date.now();$('lock').classList.add('hide');$('lp').value=''}).catch(function(er){$('le2').textContent=er.status===400?'Palavra-passe incorreta.':er.message}).then(function(){$('lk').disabled=false})});
+$('lo').onclick=logout;
 
-var TABS=[['resumo','Resumo'],['contas','Contas'],['servidor','VPS'],['backups','Backups'],['financeiro','Financeiro'],['opinioes','Opiniões'],['chat','Chat'],['tickets','Tickets'],['parcerias','Parcerias']];
+
+var TABS=[['resumo','Resumo'],['contas','Contas'],['servidor','VPS'],['codigos','Códigos'],['limpeza','Limpeza'],['backups','Backups'],['financeiro','Financeiro'],['opinioes','Opiniões'],['chat','Chat'],['tickets','Tickets'],['parcerias','Parcerias'],['registo','Registo']];
 function start(){
   $('login').classList.add('hide');$('app').classList.remove('hide');$('who').textContent=S.username;
   $('nav').innerHTML=TABS.map(function(t){return '<button data-t="'+t[0]+'">'+t[1]+'</button>'}).join('');
@@ -114,10 +134,11 @@ function start(){
   render();
 }
 function render(){
-  clearInterval(DATA.ci);DATA.cur=null;
+  clearInterval(DATA.ci);DATA.cur=null;$('main').onclick=null;
   [].forEach.call($('nav').children,function(b){b.classList.toggle('on',b.getAttribute('data-t')===TAB)});
+  var on=$('nav').querySelector('.on');if(on&&on.scrollIntoView){try{on.scrollIntoView({inline:'center',block:'nearest'})}catch(e){}}
   $('main').innerHTML='<p class="muted">A carregar…</p>';
-  var f={resumo:vResumo,contas:vContas,servidor:vServidor,backups:vBackups,financeiro:vFinanceiro,opinioes:vOpinioes,tickets:vTickets,chat:vChat,parcerias:vParcerias}[TAB];
+  var f={resumo:vResumo,contas:vContas,servidor:vServidor,backups:vBackups,financeiro:vFinanceiro,opinioes:vOpinioes,tickets:vTickets,chat:vChat,parcerias:vParcerias,codigos:vCodigos,limpeza:vLimpeza,registo:vRegisto}[TAB];
   Promise.resolve(f()).catch(function(er){if(er.status===401){logout();return}$('main').innerHTML='<div class="card err">'+esc(er.message)+'</div>'});
 }
 function ov(){return call('/rest/v1/rpc/admin_overview',{method:'POST',body:{}})}
@@ -140,9 +161,9 @@ function vContas(){return call('/rest/v1/rpc/admin_accounts',{method:'POST',body
     return !q||(x.name+' '+(x.owner_email||'')+' '+(x.city||'')).toLowerCase().indexOf(q.toLowerCase())>=0});
   var h='<h2>Contas criadas ('+a.length+')</h2><div class="row card" style="margin-top:12px"><div><label>Procurar</label><input id="q" value="'+esc(q)+'" placeholder="nome, email, cidade"></div><div><label>Filtro</label><select id="flt">'+
    [['todas','Todas'],['free','Free'],['pagas','Pagas'],['porpagar','Por pagar']].map(function(o){return '<option value="'+o[0]+'"'+(o[0]===f?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select></div></div>'+
-   '<div class="card scroll"><table><tr><th>Stand</th><th>Email do titular</th><th>Plano</th><th>Estado</th><th>Pago até</th><th>Desconto</th><th>Viaturas</th><th>Criada</th><th></th></tr>'+
-   rows.map(function(x){return '<tr><td><b>'+esc(x.name)+'</b><br><span class="muted">'+esc(x.city||'')+'</span></td><td>'+esc(x.owner_email||'—')+'</td><td>'+planN(x.plan)+'</td><td>'+pillS(x.status)+(x.suspended?' <span class="pill bad">suspensa</span>':'')+'</td><td>'+esc(x.paid_until||'—')+'</td><td>'+(x.discount_pct?x.discount_pct+'% '+esc(x.partner_code||''):'—')+'</td><td>'+x.listings+'</td><td>'+dt(x.created_at)+'</td><td><button class="btn sec" data-e="'+x.stand_id+'">Gerir</button></td></tr>'}).join('')+
-   (rows.length?'':'<tr><td colspan="9" class="muted">Sem resultados.</td></tr>')+'</table></div><div id="ed"></div>';
+   '<div class="card scroll"><table><tr><th>Stand</th><th>Email do titular</th><th>Plano</th><th>Estado</th><th>Pago até</th><th>Desconto</th><th>Viaturas</th><th>Criada</th><th>Último acesso</th><th></th></tr>'+
+   rows.map(function(x){return '<tr><td><b>'+esc(x.name)+'</b><br><span class="muted">'+esc(x.city||'')+'</span></td><td>'+esc(x.owner_email||'—')+'</td><td>'+planN(x.plan)+'</td><td>'+pillS(x.status)+(x.suspended?' <span class="pill bad">suspensa</span>':'')+'</td><td>'+esc(x.paid_until||'—')+'</td><td>'+(x.discount_pct?x.discount_pct+'% '+esc(x.partner_code||''):'—')+'</td><td>'+x.listings+'</td><td>'+dt(x.created_at)+'</td><td>'+(x.last_seen?dt(x.last_seen):'nunca')+'</td><td><button class="btn sec" data-e="'+x.stand_id+'">Gerir</button></td></tr>'}).join('')+
+   (rows.length?'':'<tr><td colspan="10" class="muted">Sem resultados.</td></tr>')+'</table></div><div id="ed"></div>';
   $('main').innerHTML=h;
   $('q').oninput=function(){DATA.q=this.value;clearTimeout(DATA.t);DATA.t=setTimeout(vContas,250)};
   $('flt').onchange=function(){DATA.f=this.value;vContas()};
@@ -155,14 +176,14 @@ function editAcc(id){
   '<div><label>Pago até</label><input type="date" id="ed1" value="'+esc(x.paid_until||'')+'"></div><div><label>Código de parceria</label><input id="ec" value="'+esc(x.partner_code||'')+'" placeholder="ex.: STAND10"></div><div><label>Desconto %</label><input id="edp" type="number" min="0" max="100" value="'+x.discount_pct+'"></div></div>'+
   '<p><button class="btn" id="sv">Guardar</button> <button class="btn sec" id="cx">Fechar</button> <span id="em" class="muted"></span></p>'+
   '<hr style="border:0;border-top:1px solid var(--line,#e5e0d4);margin:14px 0"><p class="muted" style="margin:0 0 8px"><b>Ações sobre a conta</b> — aplicam-se logo ao site oficial.</p>'+
-  '<p><button class="btn sec" id="sp">'+(x.suspended?'Reativar conta':'Suspender conta')+'</button> <button class="btn" id="dl" style="background:var(--bad,#b42318)">Apagar conta</button></p></div>';
+  '<p>'+waBtn(x.phone)+' <button class="btn sec" id="sp">'+(x.suspended?'Reativar conta':'Suspender conta')+'</button> <button class="btn" id="dl" style="background:var(--bad,#b42318)">Apagar conta</button></p></div>';
   $('cx').onclick=function(){$('ed').innerHTML=''};
   $('ec').onchange=function(){var c=this.value.trim().toUpperCase();this.value=c;if(!c)return;
     call('/rest/v1/partners?select=discount_pct,status&code=eq.'+encodeURIComponent(c)).then(function(r){if(r&&r[0]&&r[0].status==='ativa')$('edp').value=r[0].discount_pct;else $('em').textContent='Código de parceria não encontrado ou inativo.'})};
   $('sv').onclick=function(){
     var body={plan:$('ep').value,status:$('es').value,paid_until:$('ed1').value||null,partner_code:$('ec').value.trim().toUpperCase()||null,discount_pct:parseInt($('edp').value,10)||0,updated_at:new Date().toISOString()};
     $('sv').disabled=true;
-    call('/rest/v1/subscriptions?stand_id=eq.'+id,{method:'PATCH',body:body,prefer:'return=minimal'}).then(function(){vContas()}).catch(function(er){$('em').textContent=er.message;$('sv').disabled=false});
+    call('/rest/v1/subscriptions?stand_id=eq.'+id,{method:'PATCH',body:body,prefer:'return=minimal'}).then(function(){return call('/rest/v1/rpc/admin_log',{method:'POST',body:{p_action:'editar-plano',p_detail:x.name+': '+body.plan+' / '+body.status+' / pago até '+(body.paid_until||'—')}}).catch(function(){})}).then(function(){vContas()}).catch(function(er){$('em').textContent=er.message;$('sv').disabled=false});
   };
   $('sp').onclick=function(){
     var on=!x.suspended;
@@ -341,31 +362,92 @@ function finAct(a,id){
 function gb(b){return b==null?'—':b>=1073741824?(b/1073741824).toFixed(1)+' GB':(b/1048576).toFixed(0)+' MB'}
 function dur(sec){var d=Math.floor(sec/86400),h=Math.floor(sec%86400/3600),m=Math.floor(sec%3600/60);return (d?d+'d ':'')+h+'h '+m+'m'}
 function barx(pc){pc=Math.max(0,Math.min(100,pc||0));return '<div class="bar"><i style="width:'+pc.toFixed(1)+'%;background:'+(pc>85?'var(--bad)':pc>70?'var(--warn,#f79009)':'var(--accent)')+'"></i></div>'}
+var HIST={r:null,at:0,h:24,busy:false},ARM=null,NOTE=null,PING=null;
+function ago(iso){if(!iso)return '—';var s=Math.max(0,Math.round((Date.now()-Date.parse(iso))/1000));return s<90?'há '+s+' s':s<5400?'há '+Math.round(s/60)+' min':s<172800?'há '+Math.round(s/3600)+' h':'há '+Math.round(s/86400)+' d'}
+function chart(pts,series,o){
+  if(!pts||!pts.length)return '<p class="muted">A recolher dados… o histórico aparece ao fim de alguns minutos.</p>';
+  var W=600,H=140,L=40,R=8,T=10,B=22,now=Math.floor(Date.now()/1000),t0=now-o.h*3600,mx=o.max||0;
+  if(!o.max){pts.forEach(function(p){series.forEach(function(s){if(p[s.k]!=null&&p[s.k]>mx)mx=p[s.k]})});mx=Math.max(10,Math.ceil(mx*1.2/10)*10)}
+  var X=function(t){return L+Math.max(0,(t-t0))/(now-t0)*(W-L-R)},Y=function(v){return T+(1-Math.min(v,mx)/mx)*(H-T-B)},g='',i;
+  [0,.5,1].forEach(function(f){var y=T+f*(H-T-B);g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y+'" y2="'+y+'" stroke="var(--line)"/><text x="'+(L-4)+'" y="'+(y+3)+'" text-anchor="end" font-size="15" fill="var(--muted)">'+Math.round(mx*(1-f))+'</text>'});
+  for(i=0;i<=4;i++){var tt=t0+(now-t0)*i/4;g+='<text x="'+X(tt).toFixed(1)+'" y="'+(H-5)+'" text-anchor="'+(i===0?'start':i===4?'end':'middle')+'" font-size="15" fill="var(--muted)">'+new Date(tt*1000).toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'})+'</text>'}
+  var leg=[];
+  series.forEach(function(s){var d='',pen=false,prev=null,last=null,top=null;
+    pts.forEach(function(p){var v=p[s.k];if(v==null){pen=false;return}
+      if(prev!=null&&p.t-prev>o.gap)pen=false;
+      d+=(pen?'L':'M')+X(p.t).toFixed(1)+' '+Y(v).toFixed(1);pen=true;prev=p.t;last=v;if(top==null||v>top)top=v});
+    if(d)g+='<path d="'+d+'" fill="none" stroke="'+s.c+'" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>';
+    leg.push('<span style="color:'+s.c+';font-weight:600">'+esc(s.n)+'</span> <span class="muted">agora '+(last==null?'—':Math.round(last)+o.u)+' · máx '+(top==null?'—':Math.round(top)+o.u)+'</span>')});
+  return '<div class="legend">'+leg.join(' &nbsp; ')+'</div><svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="Gráfico das últimas '+o.h+' horas">'+g+'</svg>';
+}
+function vpsWarn(v){
+  var w=[],d=v.disk,m=v.mem;
+  if(d&&d.pct>80)w.push('Disco a '+d.pct.toFixed(0)+'% (limite 80%).');
+  if(m&&m.pct>85)w.push('Memória a '+m.pct.toFixed(0)+'% (limite 85%).');
+  if(v.db&&!v.db.ok)w.push('A base de dados não responde.');
+  ['nginx','postgresql','fail2ban'].forEach(function(k){if(v.services&&v.services[k]&&v.services[k]!=='active')w.push('Serviço '+k+': '+v.services[k]+'.')});
+  var bt=v.backup&&(v.backup.latest||v.backup.daily);
+  if(!bt)w.push('Sem informação da última cópia de segurança.');else if(Date.now()-Date.parse(bt)>2*3600e3)w.push('A última cópia de segurança tem mais de 2 h.');
+  if(v.cert&&v.cert.days_left<10)w.push('Certificado HTTPS expira em '+v.cert.days_left+' dias.');
+  return w;
+}
 function vServidor(){
-  var busy=false,t0;
-  function tick(){
-    if(busy||TAB!=='servidor')return;busy=true;t0=Date.now();
-    call('/functions/v1/vps-status').then(function(v){
-      var rtt=Date.now()-t0,m=v.mem||{},d=v.disk||{},dd=v.disk_data,db=v.db||{},n=v.net||{};
-      var mp=m.total?(m.total-m.available)/m.total*100:0,dp=d.total?d.used/d.total*100:0;
-      var sv=Object.keys(v.services||{}).map(function(k){var a=v.services[k]==='active';return '<tr><td>'+esc(k)+'</td><td><span class="pill '+(a?'good':'warn')+'">'+(a?'ativo':esc(v.services[k]))+'</span></td></tr>'}).join('');
-      $('main').innerHTML='<h2>VPS PTISP · <span class="pill good">online</span> <small class="muted">atualiza a cada 2 s · '+new Date(v.at).toLocaleTimeString('pt-PT')+'</small></h2>'+
-       '<div class="grid">'+kpi(rtt+' ms','Latência até à VPS')+kpi(v.cpu_pct==null?'—':v.cpu_pct.toFixed(0)+'%','CPU ('+v.cpu_count+' núcleos)')+kpi(mp.toFixed(0)+'%','Memória usada')+kpi(dp.toFixed(0)+'%','Disco usado')+kpi(dur(v.uptime_s),'Ligada há')+kpi((db.ok?db.latency_ms+' ms':'ERRO'),'Base de dados')+'</div>'+
-       '<div class="card"><h3>Disco</h3>'+barx(dp)+'<p><b>'+gb(d.used)+'</b> usados de '+gb(d.total)+' · livre '+gb(d.total-d.used)+'</p>'+(dd&&dd.total&&dd.total!==d.total?'<p class="muted">Dados PostgreSQL: '+gb(dd.used)+' / '+gb(dd.total)+'</p>':'')+'</div>'+
-       '<div class="card"><h3>Memória RAM</h3>'+barx(mp)+'<p><b>'+gb(m.total-m.available)+'</b> de '+gb(m.total)+' · disponível '+gb(m.available)+(m.swap_total?' · swap '+gb(m.swap_used)+'/'+gb(m.swap_total):'')+'</p></div>'+
-       '<div class="card"><h3>Máquina</h3><table><tr><td>Sistema</td><td>'+esc(v.os)+' · kernel '+esc(v.kernel)+'</td></tr><tr><td>Nome</td><td>'+esc(v.host)+'</td></tr><tr><td>Carga (1/5/15 min)</td><td>'+(v.load||[]).join(' / ')+'</td></tr><tr><td>Rede (agora)</td><td>'+(n.rx_bps==null?'a medir…':'↓ '+gb(n.rx_bps)+'/s · ↑ '+gb(n.tx_bps)+'/s')+'</td></tr><tr><td>Node.js / API</td><td>'+esc(v.node)+' · API ligada há '+dur(v.api.uptime_s)+' · '+gb(v.api.rss)+' RAM</td></tr>'+(v.cert?'<tr><td>Certificado HTTPS</td><td>expira em '+v.cert.days_left+' dias ('+esc(v.cert.expires.slice(0,10))+')</td></tr>':'')+'</table></div>'+
-       '<div class="card"><h3>Base de dados PostgreSQL</h3><table><tr><td>Tamanho</td><td>'+gb(db.size_bytes)+'</td></tr><tr><td>Ligações</td><td>'+db.connections+' / '+db.max_connections+' ('+db.active+' ativas)</td></tr><tr><td>Contas / stands</td><td>'+db.users+' / '+db.stands+'</td></tr></table></div>'+
-       '<div class="card"><h3>Serviços</h3><table>'+sv+'</table></div>';
-    }).catch(function(er){if(er.status===401||er.status===403){$('main').innerHTML='<div class="card err">Sem permissão.</div>';return}
-      $('main').innerHTML='<h2>VPS PTISP · <span class="pill warn">sem resposta</span></h2><div class="card err">'+esc(er.message)+' — a tentar de novo…</div>'}).then(function(){busy=false});
+  var busy=false,hb=false;
+  function paint(){
+    var v=DATA.v;if(!v||TAB!=='servidor')return;
+    var m=v.mem||{},d=v.disk||{},dd=v.disk_data,db=v.db||{},n=v.net||{},hr=HIST.r,H=HIST.h;
+    var mp=m.total?(m.total-m.available)/m.total*100:0,dp=d.total?d.used/d.total*100:0;
+    var warn=vpsWarn(v),bk=v.backup||{},bt=bk.latest||bk.daily,bold=!bt||Date.now()-Date.parse(bt)>2*3600e3;
+    var sv=Object.keys(v.services||{}).map(function(k){var a=v.services[k]==='active',can=['nginx','nexora-api','postgresql','fail2ban','postfix','dovecot'].indexOf(k)>=0,armed=ARM&&ARM.s===k&&ARM.u>Date.now(),act=DATA.act===k;
+      return '<tr><td>'+esc(k)+'</td><td><span class="pill '+(a?'good':'warn')+'">'+(a?'ativo':esc(v.services[k]))+'</span></td><td style="text-align:right">'+(can?'<button class="btn '+(armed?'bad':'sec')+'" data-rs="'+esc(k)+'"'+(DATA.act?' disabled':'')+'>'+(act?'A reiniciar…':armed?'Confirmar reinício':'Reiniciar')+'</button>':'')+'</td></tr>'}).join('');
+    var alr=(hr&&hr.alerts||[]).slice(0,5).map(function(a){return '<tr><td style="white-space:nowrap">'+dt(a.ts)+'</td><td>'+esc(a.msg)+'</td><td>'+(a.sent?'<span class="pill good">WhatsApp</span>':'<span class="pill">só aqui</span>')+'</td></tr>'}).join('');
+    $('main').innerHTML='<h2>VPS PTISP <span class="pill good">online</span></h2><p class="muted" style="margin:2px 0 12px">atualiza a cada 2 s · '+new Date(v.at).toLocaleTimeString('pt-PT')+'</p>'+
+     (NOTE&&NOTE.until>Date.now()?'<div class="card" style="border-color:var(--'+(NOTE.ok?'good':'bad')+')">'+esc(NOTE.text)+'</div>':'')+
+     (warn.length?'<div class="card err" style="margin-top:0"><b>Atenção:</b><ul style="margin:6px 0 0 18px;padding:0">'+warn.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul></div>':'')+
+     '<div class="grid">'+kpi(PING==null?'…':PING+' ms','Telemóvel → VPS')+kpi(v.internet_ms==null?'sem rede':v.internet_ms+' ms','VPS → internet')+kpi(v.cpu_pct==null?'—':v.cpu_pct.toFixed(0)+'%','CPU ('+v.cpu_count+' núcleos)')+kpi(mp.toFixed(0)+'%','Memória usada')+kpi(dp.toFixed(0)+'%','Disco usado')+kpi((db.ok?db.latency_ms+' ms':'ERRO'),'Base de dados')+kpi(dur(v.uptime_s),'Ligada há')+kpi('<span style="font:inherit;color:var(--'+(bold?'bad':'good')+')">'+ago(bt)+'</span>','Último backup')+'</div>'+
+     '<div class="card"><h3>Últimas '+H+' horas</h3><div class="seg">'+[6,24,48].map(function(h){return '<button class="btn '+(h===H?'':'sec')+'" data-h="'+h+'">'+h+' h</button>'}).join('')+'</div>'+
+       '<h4>CPU</h4>'+chart(hr&&hr.points,[{k:'cpu',c:'var(--accent)',n:'CPU'}],{h:H,max:100,u:'%',gap:(hr?hr.bucket_s:60)*3})+
+       '<h4>Memória</h4>'+chart(hr&&hr.points,[{k:'mem',c:'var(--sig)',n:'Memória'}],{h:H,max:100,u:'%',gap:(hr?hr.bucket_s:60)*3})+
+       '<h4>Latência da VPS</h4>'+chart(hr&&hr.points,[{k:'net_ms',c:'var(--accent)',n:'VPS → internet'},{k:'db_ms',c:'var(--sig)',n:'Base de dados'}],{h:H,max:0,u:' ms',gap:(hr?hr.bucket_s:60)*3})+
+       '<p class="muted">A latência “Telemóvel → VPS” mede só o caminho da sua ligação (4G/5G/Wi-Fi) até ao servidor; “VPS → internet” mede a saída do próprio servidor.</p></div>'+
+     (alr?'<div class="card scroll"><h3>Alertas recentes</h3><table>'+alr+'</table></div>':'')+
+     '<div class="card"><h3>Serviços</h3><table>'+sv+'</table><p class="muted">Reiniciar pede uma segunda confirmação. A API demora alguns segundos a voltar.</p></div>'+
+     '<div class="card"><h3>Cópias de segurança</h3><table><tr><td>Última (5 em 5 min)</td><td>'+(bk.latest?dt(bk.latest)+' · '+ago(bk.latest):'—')+'</td></tr><tr><td>Última diária</td><td>'+(bk.daily?dt(bk.daily)+' · '+ago(bk.daily):'—')+'</td></tr></table>'+(bk.problems&&bk.problems.length?'<p class="err">'+bk.problems.map(esc).join('<br>')+'</p>':'')+'</div>'+
+     '<div class="card"><h3>Disco</h3>'+barx(dp)+'<p><b>'+gb(d.used)+'</b> usados de '+gb(d.total)+' · livre '+gb(d.total-d.used)+'</p>'+(dd&&dd.total&&dd.total!==d.total?'<p class="muted">Dados PostgreSQL: '+gb(dd.used)+' / '+gb(dd.total)+'</p>':'')+'</div>'+
+     '<div class="card"><h3>Memória RAM</h3>'+barx(mp)+'<p><b>'+gb(m.total-m.available)+'</b> de '+gb(m.total)+' · disponível '+gb(m.available)+(m.swap_total?' · swap '+gb(m.swap_used)+'/'+gb(m.swap_total):'')+'</p></div>'+
+     '<div class="card"><h3>Máquina</h3><table><tr><td>Sistema</td><td>'+esc(v.os)+' · kernel '+esc(v.kernel)+'</td></tr><tr><td>Nome</td><td>'+esc(v.host)+'</td></tr><tr><td>Carga (1/5/15 min)</td><td>'+(v.load||[]).join(' / ')+'</td></tr><tr><td>Rede (agora)</td><td>'+(n.rx_bps==null?'a medir…':'↓ '+sz(n.rx_bps)+'/s · ↑ '+sz(n.tx_bps)+'/s')+'</td></tr><tr><td>Node.js / API</td><td>'+esc(v.node)+' · API ligada há '+dur(v.api.uptime_s)+' · '+gb(v.api.rss)+' RAM</td></tr>'+(v.cert?'<tr><td>Certificado HTTPS</td><td>expira em '+v.cert.days_left+' dias ('+esc(v.cert.expires.slice(0,10))+')</td></tr>':'')+'</table></div>'+
+     '<div class="card"><h3>Base de dados PostgreSQL</h3><table><tr><td>Tamanho</td><td>'+gb(db.size_bytes)+'</td></tr><tr><td>Ligações</td><td>'+db.connections+' / '+db.max_connections+' ('+db.active+' ativas)</td></tr><tr><td>Contas / stands</td><td>'+db.users+' / '+db.stands+'</td></tr></table></div>';
   }
-  tick();DATA.ci=setInterval(tick,2000);
+  function loadHist(){
+    if(hb||(Date.now()-HIST.at<60000&&HIST.ok===HIST.h))return;hb=true;var h=HIST.h;
+    call('/functions/v1/vps-history?hours='+h).then(function(r){HIST.r=r;HIST.at=Date.now();HIST.ok=h}).catch(function(){}).then(function(){hb=false})
+  }
+  function tick(){
+    if(busy||TAB!=='servidor'||LOCKED)return;busy=true;var t0=Date.now();
+    fetch(SB+'/health',{method:'HEAD',cache:'no-store'}).then(function(){PING=Date.now()-t0},function(){PING=null});
+    loadHist();
+    call('/functions/v1/vps-status').then(function(v){DATA.v=v;DATA.fail=0;paint()}).catch(function(er){
+      if(er.status===401||er.status===403){$('main').innerHTML='<div class="card err">Sem permissão.</div>';return}
+      DATA.fail=(DATA.fail||0)+1;
+      $('main').innerHTML='<h2>VPS PTISP <span class="pill bad">sem resposta</span></h2><div class="card err"><b>A VPS não respondeu ('+DATA.fail+' tentativa'+(DATA.fail>1?'s':'')+').</b><br>'+esc(er.message)+' — a tentar de novo…<br><span class="muted">Se a sua ligação à internet estiver boa, a VPS pode estar em baixo ou a API a reiniciar.</span></div>'}).then(function(){busy=false});
+  }
+  $('main').onclick=function(e){
+    var b=e.target.closest?e.target.closest('button'):null;if(!b)return;
+    var h=b.getAttribute('data-h');if(h){HIST.h=+h;HIST.at=0;paint();loadHist();return}
+    var s=b.getAttribute('data-rs');if(!s||DATA.act)return;
+    if(!ARM||ARM.s!==s||ARM.u<Date.now()){ARM={s:s,u:Date.now()+5000};paint();setTimeout(paint,5100);return}
+    ARM=null;DATA.act=s;paint();
+    call('/functions/v1/vps-action',{method:'POST',body:{action:'restart',service:s}}).then(function(r){
+      NOTE={ok:true,text:r.pending?r.message:'Serviço '+s+' reiniciado: '+(r.state==='active'?'ativo ✔':r.state),until:Date.now()+10000}
+    }).catch(function(er){NOTE={ok:false,text:'Falhou o reinício de '+s+': '+er.message,until:Date.now()+12000}}).then(function(){DATA.act=null;paint()});
+  };
+  DATA.v=null;tick();DATA.ci=setInterval(tick,2000);
 }
 function sz(b){return b==null?'—':b>=1073741824?(b/1073741824).toFixed(1)+' GB':b>=1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round(b/1024))+' KB'}
 function vBackups(){
   var busy=false;
   function tick(){
-    if(busy||TAB!=='backups')return;busy=true;
+    if(busy||TAB!=='backups'||LOCKED)return;busy=true;
     call('/functions/v1/backups').then(function(v){
       var ok=v.ok,d=v.daily||[],l=v.latest;
       var rows=d.map(function(x,i){return '<tr><td><b>'+esc(new Date(x.day+'T12:00:00').toLocaleDateString('pt-PT',{weekday:'short',day:'2-digit',month:'2-digit',year:'numeric'}))+'</b>'+(i===0?' <span class="pill good">mais recente</span>':'')+'</td><td>'+dt(x.created)+'</td><td>'+sz(x.db_bytes)+'</td><td>'+sz(x.files_bytes)+'</td><td><span class="pill '+(x.ok?'good':'bad')+'">'+(x.ok?'verificada ✔':'ERRO')+'</span></td></tr>'}).join('');
@@ -384,6 +466,47 @@ function vBackups(){
   }
   tick();DATA.ci=setInterval(tick,30000);
 }
+/* ================= Códigos por confirmar / Limpeza / Registo ================= */
+function waLink(ph,txt){var d=String(ph||'').replace(/[^\d+]/g,'');if(d.charAt(0)==='+')d=d.slice(1);else if(d.slice(0,2)==='00')d=d.slice(2);else if(d.length===9)d='351'+d;d=d.replace(/\D/g,'');if(d.length<11||d.length>15)return null;return 'https://wa.me/'+d+(txt?'?text='+encodeURIComponent(txt):'')}
+var WA_TXT='Olá! Sou da equipa Nexora Auto Pro (gestão de stands). Vi que criou conta mas ainda não a usou — posso ajudar a começar?';
+function waBtn(ph){var u=waLink(ph,WA_TXT);return u?'<a class="btn sec" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">WhatsApp</a>':'<span class="muted">sem telefone</span>'}
+function vCodigos(){
+  var busy=false;
+  function tick(){
+    if(busy||TAB!=='codigos'||LOCKED)return;busy=true;
+    call('/rest/v1/rpc/admin_pending_codes',{method:'POST',body:{}}).then(function(a){
+      if(TAB!=='codigos')return;
+      $('main').innerHTML='<h2>Códigos por confirmar ('+a.length+')<small>Contas registadas que ainda não confirmaram. Dê o código de 4 dígitos ao cliente. Atualiza a cada 10 s.</small></h2>'+
+       (a.length?'<div class="card scroll"><table><tr><th>Código</th><th>Email</th><th>Nome / Stand</th><th>Registo</th><th>Expira</th></tr>'+a.map(function(x){return '<tr><td><b style="font:700 24px \'Space Grotesk\',Inter,sans-serif;letter-spacing:.15em">'+esc(x.code)+'</b></td><td>'+esc(x.email)+'</td><td>'+esc(x.full_name||'—')+'<br><span class="muted">'+esc(x.stand_name||'')+'</span></td><td>'+dt(x.created_at)+'</td><td>'+dt(x.expires_at)+'</td></tr>'}).join('')+'</table></div>':'<div class="card muted">Nenhuma conta à espera de confirmação.</div>');
+    }).catch(function(er){if(er.status===401||er.status===403){$('main').innerHTML='<div class="card err">Sem permissão.</div>';return}
+      $('main').innerHTML='<h2>Códigos por confirmar</h2><div class="card err">'+esc(er.message)+' — a tentar de novo…</div>'}).then(function(){busy=false});
+  }
+  tick();DATA.ci=setInterval(tick,10000);
+}
+var LIMP={days:14,rows:[],arm:null,busy:false,msg:''};
+function vLimpeza(){
+  return call('/rest/v1/rpc/admin_inactive_free',{method:'POST',body:{p_days:LIMP.days}}).then(function(a){LIMP.rows=a;LIMP.arm=null;limpPaint()});
+}
+function limpPaint(){
+  if(TAB!=='limpeza')return;var a=LIMP.rows;
+  $('main').innerHTML='<h2>Contas Free inativas ('+a.length+')<small>Contas gratuitas sem qualquer acesso há mais de '+LIMP.days+' dias. Apagar é definitivo.</small></h2>'+
+   '<div class="card"><label for="ld">Inativas há mais de</label><select id="ld">'+[7,14,30,60,90].map(function(d){return '<option value="'+d+'"'+(d===LIMP.days?' selected':'')+'>'+d+' dias</option>'}).join('')+'</select></div>'+
+   (LIMP.msg?'<div class="card">'+esc(LIMP.msg)+'</div>':'')+
+   (a.length?'<div class="card scroll"><table><tr><th>Stand</th><th>Último acesso</th><th>Viaturas</th><th></th></tr>'+a.map(function(x){var arm=LIMP.arm&&LIMP.arm.id===x.stand_id&&LIMP.arm.u>Date.now();
+     return '<tr><td><b>'+esc(x.name)+'</b><br><span class="muted">'+esc(x.owner_email||'—')+(x.phone?' · '+esc(x.phone):'')+'</span></td><td>'+(x.last_seen?dt(x.last_seen):'<span class="pill warn">nunca entrou</span>')+'<br><span class="muted">criada '+dt(x.created_at)+'</span></td><td>'+x.listings+(x.listings?'<br><span class="pill warn">tem dados</span>':'')+'</td><td style="white-space:nowrap">'+waBtn(x.phone)+' <button class="btn '+(arm?'bad':'sec')+'" data-del="'+x.stand_id+'"'+(LIMP.busy?' disabled':'')+'>'+(arm?'Confirmar apagar':'Apagar')+'</button></td></tr>'}).join('')+'</table></div>':'<div class="card muted">Nenhuma conta Free inativa com este critério.</div>');
+  $('ld').onchange=function(){LIMP.days=+this.value;LIMP.msg='';vLimpeza()};
+  $('main').onclick=function(e){
+    var b=e.target.closest?e.target.closest('button'):null,id=b&&b.getAttribute('data-del');if(!id||LIMP.busy)return;
+    if(!LIMP.arm||LIMP.arm.id!==id||LIMP.arm.u<Date.now()){LIMP.arm={id:id,u:Date.now()+5000};limpPaint();setTimeout(limpPaint,5100);return}
+    var x=LIMP.rows.filter(function(r){return r.stand_id===id})[0];LIMP.arm=null;LIMP.busy=true;limpPaint();
+    call('/rest/v1/rpc/admin_delete_stand',{method:'POST',body:{p_stand:id}}).then(function(){LIMP.msg='Conta "'+(x?x.name:'')+'" apagada.'}).catch(function(er){LIMP.msg='Não foi possível apagar: '+er.message}).then(function(){LIMP.busy=false;if(TAB==='limpeza')vLimpeza()});
+  };
+}
+var AUD={login:'Entrou no painel','reiniciar-servico':'Reiniciou serviço','apagar-conta':'Apagou conta','suspender-conta':'Suspendeu conta','reativar-conta':'Reativou conta','editar-plano':'Alterou plano/pagamento'};
+function vRegisto(){return call('/functions/v1/admin-audit').then(function(r){
+  $('main').innerHTML='<h2>Registo de ações<small>Quem fez o quê no painel (últimos 200 registos, guardados 1 ano).</small></h2><div class="card scroll"><table><tr><th>Quando</th><th>Quem</th><th>Ação</th><th>Detalhe</th></tr>'+
+   (r.items.length?r.items.map(function(x){return '<tr><td style="white-space:nowrap">'+dt(x.ts)+'</td><td><b>'+esc(x.admin||'—')+'</b></td><td>'+esc(AUD[x.action]||x.action)+'</td><td>'+esc(x.detail||'')+'</td></tr>'}).join(''):'<tr><td colspan="4" class="muted">Ainda sem registos.</td></tr>')+'</table></div>';
+})}
 function vOpinioes(){return call('/functions/v1/reviews-admin').then(function(r){
   var st={pending:'warn',approved:'good',rejected:'bad'},tx={pending:'pendente',approved:'aprovada',rejected:'rejeitada'};
   $('main').innerHTML='<h2>Opiniões dos clientes ('+r.items.filter(function(x){return x.status==='pending'}).length+' por validar)</h2><div class="card scroll"><table><tr><th>Data</th><th>Nome</th><th>★</th><th>Opinião</th><th>Estado</th><th></th></tr>'+
