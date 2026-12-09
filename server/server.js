@@ -10,6 +10,7 @@ const stripe = require('./lib/stripe');
 const reviews = require('./lib/reviews');
 const sysinfo = require('./lib/sysinfo');
 const backups = require('./lib/backups');
+const monitor = require('./lib/monitor');
 
 const PORT = parseInt(process.env.PORT || '3000', 10);
 const HOST = process.env.HOST || '127.0.0.1';
@@ -170,7 +171,34 @@ async function route(req, res) {
   }
   if (p === '/functions/v1/vps-status') {
     if (!(await requireAdmin(req))) return send(res, 403, { error: 'forbidden' });
-    return send(res, 200, await sysinfo.snapshot(pool));
+    const [snap, inet] = await Promise.all([sysinfo.snapshot(pool), monitor.internetMs()]);
+    const bk = backups.snapshot();
+    snap.internet_ms = inet;
+    snap.backup = { ok: bk.ok, latest: bk.latest && bk.latest.created || null, daily: bk.daily && bk.daily[0] && bk.daily[0].created || null, problems: bk.problems || [] };
+    return send(res, 200, snap);
+  }
+  if (p === '/functions/v1/vps-history' && req.method === 'GET') {
+    if (!(await requireAdmin(req))) return send(res, 403, { error: 'forbidden' });
+    return send(res, 200, await monitor.history(pool, url.searchParams.get('hours')));
+  }
+  if (p === '/functions/v1/vps-action') {
+    if (req.method !== 'POST') return send(res, 405, { error: 'Método inválido.' });
+    if (!(await requireAdmin(req))) return send(res, 403, { error: 'forbidden' });
+    let b = {}; try { b = JSON.parse((await readBody(req, 1000)) || '{}'); } catch (e) { return send(res, 400, { error: 'Pedido inválido.' }); }
+    if (b.action !== 'restart') return send(res, 400, { error: 'Ação inválida.' });
+    const out = await monitor.restartService(pool, identify(req).claims.email, String(b.service || ''));
+    return send(res, out.status, out.body);
+  }
+  if (p === '/functions/v1/admin-audit') {
+    if (!(await requireAdmin(req))) return send(res, 403, { error: 'forbidden' });
+    if (req.method === 'POST') {
+      let b = {}; try { b = JSON.parse((await readBody(req, 1000)) || '{}'); } catch (e) { return send(res, 400, { error: 'Pedido inválido.' }); }
+      const act = String(b.action || '').replace(/[^a-z0-9-]/g, '').slice(0, 40);
+      if (!act) return send(res, 400, { error: 'Ação inválida.' });
+      await monitor.audit(pool, identify(req).claims.email, act, b.detail);
+      return send(res, 200, { ok: true });
+    }
+    return send(res, 200, { items: await monitor.auditList(pool) });
   }
   if (p === '/functions/v1/admin-ai') {
     if (req.method !== 'POST') return send(res, 405, { message: 'Método inválido' });
@@ -237,6 +265,7 @@ async function startListener() {
 (async () => {
   catalog = await rest.loadCatalog(pool);
   server.listen(PORT, HOST, () => console.log(`Nexora server em ${HOST}:${PORT} (${Object.keys(catalog.tables).length} tabelas, ${Object.keys(catalog.functions).length} funções)`));
+  monitor.start(pool).catch((e) => console.error('monitor', e.message));
   startListener().catch((e) => console.error('listener', e.message));
   const sweepStripe = () => stripe.sweep(pool).then((n) => { if (n) console.log('planos MB WAY expirados:', n); }).catch((e) => console.error('sweep', e.message));
   sweepStripe(); setInterval(sweepStripe, 3600 * 1000).unref();

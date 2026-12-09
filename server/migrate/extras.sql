@@ -20,9 +20,25 @@ do $$ begin
 end $$;
 
 -- ---------------------------------------------------------------- Admin: suspender / apagar contas
+-- ---------------------------------------------------------------- Admin: registo de ações (quem fez o quê)
+create table if not exists public.admin_audit (
+  id bigserial primary key, ts timestamptz not null default now(), admin text, action text not null, detail text
+);
+alter table public.admin_audit enable row level security;
+create or replace function public.admin_log(p_action text, p_detail text default null)
+returns void language plpgsql security definer set search_path to 'public', 'auth', 'pg_catalog'
+as $$
+begin
+  if not public.is_platform_admin() then raise exception 'forbidden'; end if;
+  insert into public.admin_audit(admin, action, detail)
+  values ((select username from public.platform_admins where user_id = auth.uid()), left(p_action, 80), left(coalesce(p_detail, ''), 500));
+end $$;
+revoke all on function public.admin_log(text, text) from public, anon;
+grant execute on function public.admin_log(text, text) to authenticated;
+
 drop function if exists public.admin_accounts();
 create or replace function public.admin_accounts()
-returns table(stand_id uuid, name text, city text, owner_email text, users integer, created_at timestamptz, plan text, status text, paid_until date, partner_code text, discount_pct integer, listings integer, suspended boolean)
+returns table(stand_id uuid, name text, city text, owner_email text, users integer, created_at timestamptz, plan text, status text, paid_until date, partner_code text, discount_pct integer, listings integer, suspended boolean, phone text, last_seen timestamptz)
 language sql stable security definer set search_path to 'public', 'auth'
 as $$
   select s.id, s.name, s.city,
@@ -30,7 +46,9 @@ as $$
     (select count(*)::int from public.profiles p where p.stand_id = s.id),
     s.created_at, sb.plan, sb.status, sb.paid_until, sb.partner_code, sb.discount_pct,
     (select count(*)::int from public.listings l where l.stand_id = s.id),
-    exists (select 1 from public.profiles p join auth.users u on u.id = p.id where p.stand_id = s.id and u.banned_until > now())
+    exists (select 1 from public.profiles p join auth.users u on u.id = p.id where p.stand_id = s.id and u.banned_until > now()),
+    s.phone,
+    (select max(u.last_sign_in_at) from public.profiles p join auth.users u on u.id = p.id where p.stand_id = s.id)
   from public.stands s left join public.subscriptions sb on sb.stand_id = s.id
   where public.is_platform_admin()
   order by s.created_at desc;
@@ -49,6 +67,7 @@ begin
   if p_on then
     update auth.refresh_tokens set revoked = true where not revoked and user_id in (select id from public.profiles where stand_id = p_stand);
   end if;
+  perform public.admin_log(case when p_on then 'suspender-conta' else 'reativar-conta' end, (select name from public.stands where id = p_stand));
   return jsonb_build_object('ok', true, 'suspended', p_on);
 end $$;
 
@@ -60,6 +79,7 @@ begin
   if exists (select 1 from public.profiles p join public.platform_admins a on a.user_id = p.id where p.stand_id = p_stand) then
     raise exception 'Contas de administração não podem ser apagadas';
   end if;
+  perform public.admin_log('apagar-conta', (select name from public.stands where id = p_stand));
   create temp table _du on commit drop as select id from public.profiles where stand_id = p_stand;
   delete from public.support_chats where stand_id = p_stand;
   delete from public.tickets where stand_id = p_stand or user_id in (select id from _du);
@@ -220,3 +240,23 @@ create table if not exists public.quick_codes (
   created_at timestamptz not null default now()
 );
 alter table public.quick_codes enable row level security;
+
+-- Contas Free sem atividade há mais de N dias (candidatas a limpeza)
+create or replace function public.admin_inactive_free(p_days integer default 14)
+returns table(stand_id uuid, name text, owner_email text, phone text, created_at timestamptz, last_seen timestamptz, listings integer)
+language sql stable security definer set search_path to 'public', 'auth'
+as $$
+  select s.id, s.name,
+    (select u.email::text from public.profiles p join auth.users u on u.id = p.id where p.stand_id = s.id order by p.created_at limit 1),
+    s.phone, s.created_at,
+    (select max(u.last_sign_in_at) from public.profiles p join auth.users u on u.id = p.id where p.stand_id = s.id),
+    (select count(*)::int from public.listings l where l.stand_id = s.id)
+  from public.stands s left join public.subscriptions sb on sb.stand_id = s.id
+  where public.is_platform_admin() and not s.is_demo
+    and coalesce(sb.plan, 'free') = 'free'
+    and not exists (select 1 from public.profiles p join public.platform_admins a on a.user_id = p.id where p.stand_id = s.id)
+    and greatest(s.created_at, coalesce((select max(u.last_sign_in_at) from public.profiles p join auth.users u on u.id = p.id where p.stand_id = s.id), s.created_at)) < now() - make_interval(days => greatest(coalesce(p_days, 14), 1))
+  order by 6 nulls first, 5;
+$$;
+revoke all on function public.admin_inactive_free(integer) from public, anon;
+grant execute on function public.admin_inactive_free(integer) to authenticated;
