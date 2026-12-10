@@ -16,19 +16,17 @@ desfaz() {
   if [ -f "$BK/conf" ]; then cp -a "$BK/conf" "$CONF"; else rm -f "$CONF"; fi
   if [ -f "$BK/snip" ]; then cp -a "$BK/snip" "$SNIP"; else rm -f "$SNIP"; fi
 }
-# compressão: só se ainda não estiver ligada noutro sítio
-if nginx -T 2>/dev/null | grep -Ev '^\s*#' | grep -E '^\s*gzip\s+on' | grep -qv "$CONF"; then
-  echo "gzip já ativo noutro ficheiro: mantido."; GZ=""
-else
-  GZ='gzip on;
-gzip_vary on;
+# a cache (map) é sempre escrita; a compressão tenta 3 variantes, da completa à mínima, até o nginx aceitar
+ON=""; grep -rEq '^\s*gzip\s+on\s*;' /etc/nginx --include='*' 2>/dev/null && ON=ja
+V1='gzip_vary on;
 gzip_comp_level 5;
 gzip_min_length 512;
 gzip_types text/plain text/css text/xml application/json application/javascript application/xml image/svg+xml;'
-fi
+V2='gzip_types text/plain text/css text/xml application/json application/javascript application/xml image/svg+xml;'
+escreve() {
 cat > "$CONF" <<EOT
 # gerado por deploy/seo-nginx.sh
-$GZ
+$1
 map \$sent_http_content_type \$nx_expires {
     default off;
     ~^image/ 30d;
@@ -38,6 +36,7 @@ map \$sent_http_content_type \$nx_expires {
     video/mp4 30d;
 }
 EOT
+}
 cat > "$SNIP" <<'EOT'
 expires $nx_expires;
 EOT
@@ -45,8 +44,17 @@ if ! grep -q 'snippets/nexora-seo.conf' "$SITE"; then
   sed -i '0,/^[[:space:]]*location \/ {/s//    include \/etc\/nginx\/snippets\/nexora-seo.conf;\n&/' "$SITE"
   grep -q 'snippets/nexora-seo.conf' "$SITE" || { echo "Não consegui inserir a cache no site; nada alterado."; desfaz; exit 1; }
 fi
-if ! nginx -t 2>"$BK/t.log"; then echo "ERRO no nginx (desfeito):"; cat "$BK/t.log"; desfaz; nginx -t >/dev/null 2>&1 && systemctl reload nginx; exit 1; fi
-systemctl reload nginx && echo "OK: compressão e cache ativas."
+# remove o nosso ficheiro antes de procurar gzip "noutros" sítios
+rm -f "$CONF"; ON=""; grep -rEq '^\s*gzip\s+on\s*;' /etc/nginx 2>/dev/null && ON=ja
+OK=""
+for v in "$V1" "$V2" ""; do
+  if [ -z "$ON" ] && [ -n "$v" ]; then c="gzip on;
+$v"; else c="$v"; fi
+  escreve "$c"
+  if nginx -t 2>"$BK/t.log"; then OK=1; break; fi
+done
+[ -n "$OK" ] || { echo "ERRO no nginx (desfeito):"; cat "$BK/t.log"; desfaz; nginx -t >/dev/null 2>&1 && systemctl reload nginx; exit 1; }
+systemctl reload nginx && echo "OK: cache ativa; compressão: $( [ -n "$c" ] && echo configurada || echo 'já existente/não alterada')."
 echo; echo "== Diagnóstico de endereços (deve haver UM só endereço final: https://$DOM)"
 IP=$(hostname -I | awk '{print $1}')
 for u in "http://$DOM/" "http://www.$DOM/" "https://www.$DOM/" "http://$IP/" "https://$IP/"; do
