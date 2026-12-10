@@ -398,7 +398,7 @@ function vServidor(){
     var m=v.mem||{},d=v.disk||{},dd=v.disk_data,db=v.db||{},n=v.net||{},hr=HIST.r,H=HIST.h;
     var mp=m.total?(m.total-m.available)/m.total*100:0,dp=d.total?d.used/d.total*100:0;
     var warn=vpsWarn(v),bk=v.backup||{},bt=bk.latest||bk.daily,bold=!bt||Date.now()-Date.parse(bt)>2*3600e3;
-    var sv=Object.keys(v.services||{}).map(function(k){var a=v.services[k]==='active',can=['nginx','nexora-api','postgresql','fail2ban','postfix','dovecot'].indexOf(k)>=0,armed=ARM&&ARM.s===k&&ARM.u>Date.now(),act=DATA.act===k;
+    var sv=Object.keys(v.services||{}).map(function(k){var a=v.services[k]==='active',can=['nginx','nexora-api','postgresql','fail2ban'].indexOf(k)>=0,armed=ARM&&ARM.s===k&&ARM.u>Date.now(),act=DATA.act===k;
       return '<tr><td>'+esc(k)+'</td><td><span class="pill '+(a?'good':'warn')+'">'+(a?'ativo':esc(v.services[k]))+'</span></td><td style="text-align:right">'+(can?'<button class="btn '+(armed?'bad':'sec')+'" data-rs="'+esc(k)+'"'+(DATA.act?' disabled':'')+'>'+(act?'A reiniciar…':armed?'Confirmar reinício':'Reiniciar')+'</button>':'')+'</td></tr>'}).join('');
     var alr=(hr&&hr.alerts||[]).slice(0,5).map(function(a){return '<tr><td style="white-space:nowrap">'+dt(a.ts)+'</td><td>'+esc(a.msg)+'</td><td>'+(a.sent?'<span class="pill good">WhatsApp</span>':'<span class="pill">só aqui</span>')+'</td></tr>'}).join('');
     $('main').innerHTML='<h2>VPS PTISP <span class="pill good">online</span></h2><p class="muted" style="margin:2px 0 12px">atualiza a cada 2 s · '+new Date(v.at).toLocaleTimeString('pt-PT')+'</p>'+
