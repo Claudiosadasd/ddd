@@ -33,6 +33,9 @@ if [ -d /var/www/nexora/.git ]; then
   git -c safe.directory='*' -C /var/www/nexora reset -q --hard origin/main
 else echo "AVISO: /var/www/nexora não é um clone git; site não atualizado."; fi
 
+echo "==> SEO/velocidade no nginx (gzip, cache, diagnóstico)"
+bash "$APP/deploy/seo-nginx.sh" || echo "AVISO: ajuste do nginx não aplicado (nada foi alterado); ver acima."
+
 echo "==> Ajudante de reinício de serviços (painel de admin)"
 bash "$APP/deploy/ctl.sh" || echo "AVISO: ajudante de reinício não instalado."
 
