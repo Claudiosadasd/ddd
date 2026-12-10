@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+Disallow: /admin.html
+Disallow: /codigos.html
+Disallow: /confirmar.html
+Disallow: /server/
+Disallow: /rest/
+Disallow: /auth/
+Disallow: /functions/
+
+Sitemap: https://nexora-auto.com/sitemap.xml
