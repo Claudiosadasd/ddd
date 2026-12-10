@@ -16,7 +16,7 @@ F="$D/in/request"
 REQ=$(head -c 300 "$F"); rm -f "$F"
 SVC=$(printf '%s' "$REQ" | sed -n 's/.*"service":"\([a-z0-9-]*\)".*/\1/p')
 ID=$(printf '%s' "$REQ" | sed -n 's/.*"id":"\([0-9]*\)".*/\1/p')
-case "$SVC" in nginx|nexora-api|postgresql|fail2ban|postfix|dovecot) ;; *) exit 0 ;; esac
+case "$SVC" in nginx|nexora-api|postgresql|fail2ban) ;; *) exit 0 ;; esac
 OUT=$(systemctl restart "$SVC" 2>&1); RC=$?
 ST=$(systemctl is-active "$SVC" 2>&1 | head -1)
 OUT=$(printf '%s' "$OUT" | tr -d '"\\\r\n' | head -c 200)

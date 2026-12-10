@@ -38,6 +38,7 @@ bash "$APP/deploy/seo-nginx.sh" || echo "AVISO: ajuste do nginx não aplicado (n
 
 echo "==> Ajudante de reinício de serviços (painel de admin)"
 bash "$APP/deploy/ctl.sh" || echo "AVISO: ajudante de reinício não instalado."
+bash "$APP/deploy/remover-mail.sh" || echo "AVISO: remoção do correio/webmail incompleta; ver acima."
 
 echo "==> Cópias de segurança (diária + 5 min) e estado para o painel"
 bash "$APP/deploy/backups.sh" || echo "AVISO: as cópias de segurança não ficaram instaladas; ver acima."

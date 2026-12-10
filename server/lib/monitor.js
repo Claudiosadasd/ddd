@@ -7,7 +7,7 @@ const sysinfo = require('./sysinfo');
 const backups = require('./backups');
 
 const CTL = process.env.NX_CTL_DIR || '/var/lib/nexora-ctl';
-const RESTARTABLE = ['nginx', 'nexora-api', 'postgresql', 'fail2ban', 'postfix', 'dovecot'];
+const RESTARTABLE = ['nginx', 'nexora-api', 'postgresql', 'fail2ban'];
 const CRITICAL = ['nginx', 'postgresql', 'fail2ban'];       // se pararem, avisa (a API só pode avisar se estiver viva)
 const RESEND_MS = 6 * 3600e3;                                // repete o mesmo aviso no máximo de 6 em 6 h
 const KEEP_H = 48;

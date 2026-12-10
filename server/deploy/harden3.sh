@@ -2,10 +2,10 @@
 # Nexora Auto Pro - endurecimento da VPS (idempotente). Uso (root): bash harden3.sh
 set -uo pipefail
 ok(){ echo "  [ok] $*"; }; warn(){ echo "  [!!] $*"; }
-echo "==> Firewall (ufw): só SSH, HTTP, HTTPS e correio"
+echo "==> Firewall (ufw): só SSH, HTTP e HTTPS"
 if command -v ufw >/dev/null; then
   ufw default deny incoming >/dev/null; ufw default allow outgoing >/dev/null
-  for p in 22/tcp 80/tcp 443/tcp 25/tcp 465/tcp 587/tcp 993/tcp 143/tcp; do ufw allow "$p" >/dev/null; done
+  for p in 22/tcp 80/tcp 443/tcp; do ufw allow "$p" >/dev/null; done
   ufw --force enable >/dev/null && ok "ufw ativa"
 else apt-get install -y -qq ufw >/dev/null && warn "ufw instalada: volte a correr este script"; fi
 echo "==> SSH: sem palavra-passe, sem root por palavra-passe"

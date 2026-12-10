@@ -47,7 +47,7 @@ function memInfo() {
 }
 
 async function services() {
-  const names = ['nginx', 'nexora-api', 'postgresql', 'fail2ban', 'ufw', 'postfix', 'dovecot'];
+  const names = ['nginx', 'nexora-api', 'postgresql', 'fail2ban', 'ufw'];
   const out = {};
   await Promise.all(names.map(async (n) => { const r = await run('systemctl', ['is-active', n]); out[n] = r || 'desconhecido'; }));
   return out;
