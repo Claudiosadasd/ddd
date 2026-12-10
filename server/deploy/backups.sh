@@ -27,7 +27,25 @@ Persistent=true
 [Install]
 WantedBy=timers.target
 EOT
-systemctl daemon-reload; systemctl enable --now nexora-backup.timer >/dev/null 2>&1
+# limpeza semanal (terça-feira 04:30) das cópias antigas
+install -m 750 "$H/limpar-backups.sh" /usr/local/sbin/nexora-limpar-backups
+cat > /etc/systemd/system/nexora-limpar-backups.service <<'EOT'
+[Unit]
+Description=Nexora - apagar cópias de segurança antigas
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/nexora-limpar-backups
+EOT
+cat > /etc/systemd/system/nexora-limpar-backups.timer <<'EOT'
+[Unit]
+Description=Nexora - limpeza de cópias antigas (terças-feiras)
+[Timer]
+OnCalendar=Tue *-*-* 04:30:00
+Persistent=true
+[Install]
+WantedBy=timers.target
+EOT
+systemctl daemon-reload; systemctl enable --now nexora-backup.timer nexora-limpar-backups.timer >/dev/null 2>&1
 # primeira passagem: 5 min já; diária só se ainda não houver a de hoje
 /usr/local/sbin/nexora-backup-5min || echo "AVISO: cópia de 5 min falhou (ver /var/lib/nexora-backup/erro-5min.txt)"
 [ -f "/var/backups/nexora/diario-$(date +%F).sql.gz" ] || /usr/local/sbin/nexora-backup || echo "AVISO: cópia diária falhou (ver /var/lib/nexora-backup/erro-diario.txt)"
