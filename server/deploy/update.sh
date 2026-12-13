@@ -35,6 +35,7 @@ else echo "AVISO: /var/www/nexora não é um clone git; site não atualizado."; 
 
 echo "==> SEO/velocidade no nginx (gzip, cache, diagnóstico)"
 bash "$APP/deploy/seo-nginx.sh" || echo "AVISO: ajuste do nginx não aplicado (nada foi alterado); ver acima."
+bash "$APP/deploy/seo-ip.sh" || echo "AVISO: redirecionamento do IP para o domínio não aplicado; ver acima."
 
 echo "==> Ajudante de reinício de serviços (painel de admin)"
 bash "$APP/deploy/ctl.sh" || echo "AVISO: ajudante de reinício não instalado."
