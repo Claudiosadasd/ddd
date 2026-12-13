@@ -42,6 +42,7 @@ bash "$APP/deploy/remover-mail.sh" || echo "AVISO: remoção do correio/webmail 
 
 echo "==> Cópias de segurança (diária + 5 min) e estado para o painel"
 bash "$APP/deploy/backups.sh" || echo "AVISO: as cópias de segurança não ficaram instaladas; ver acima."
+[ -f /etc/nexora/rclone.conf ] && { bash "$APP/deploy/backup-drive.sh" instalar || echo "AVISO: envio para o Google Drive não ficou instalado."; }
 
 echo "==> Sincronização automática (site + admin + servidor)"
 NX_FROM_UPDATE=1 bash "$APP/deploy/auto-sync.sh" --install >/dev/null 2>&1 || echo "AVISO: sincronização automática não instalada."
