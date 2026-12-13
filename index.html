@@ -2825,7 +2825,7 @@ function extOf(f){
   var m={'image/jpeg':'jpg','image/jpg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif','image/heic':'heic','image/heif':'heif','application/pdf':'pdf','application/msword':'doc','application/vnd.openxmlformats-officedocument.wordprocessingml.document':'docx','application/vnd.ms-excel':'xls','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':'xlsx','text/csv':'csv','text/plain':'txt'};
   return m[String(f.type||'').toLowerCase()]||'';
 }
-function shrinkImage(file){return new Promise(function(res){var url=URL.createObjectURL(file),img=new Image();img.onload=function(){try{var k=Math.min(1,2400/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.width*k));c.height=Math.max(1,Math.round(img.height*k));c.getContext('2d').drawImage(img,0,0,c.width,c.height);c.toBlob(function(b){URL.revokeObjectURL(url);res(b)},'image/jpeg',.85)}catch(e){URL.revokeObjectURL(url);res(null)}};img.onerror=function(){URL.revokeObjectURL(url);res(null)};img.src=url})}
+function shrinkImage(file){return new Promise(function(res){var url=URL.createObjectURL(file),img=new Image();img.onload=function(){try{var k=Math.min(1,1600/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.width*k));c.height=Math.max(1,Math.round(img.height*k));c.getContext('2d').drawImage(img,0,0,c.width,c.height);c.toBlob(function(b){if(b&&b.type==='image/webp'){URL.revokeObjectURL(url);res(b);return}c.toBlob(function(j){URL.revokeObjectURL(url);res(j)},'image/jpeg',.8)},'image/webp',.8)}catch(e){URL.revokeObjectURL(url);res(null)}};img.onerror=function(){URL.revokeObjectURL(url);res(null)};img.src=url})}
 /* verifica a assinatura binária do ficheiro contra a extensão declarada */
 function sniffOk(blob,ext){
   return new Promise(function(res){
@@ -2858,9 +2858,9 @@ function addFiles(type,id,cat,list){
     if(!okArr[idx]){bad.push(nm+' (o conteúdo não corresponde ao tipo do ficheiro)');return}
     if(fileExt(nm)!==ext)nm+='.'+ext;
     var isImg=IMG_EXT.indexOf(ext)>-1;
-    return (isImg&&f.size>2097152?withTimeout(shrinkImage(f),20000).catch(function(){return null}):Promise.resolve(null)).then(function(sh){
+    return (isImg&&ext!=='gif'&&f.size>307200?withTimeout(shrinkImage(f),20000).catch(function(){return null}):Promise.resolve(null)).then(function(sh){
       var blob=(sh&&sh.size&&sh.size<f.size)?sh:f;
-      if(blob!==f&&ext!=='jpg'&&ext!=='jpeg')nm=nm.replace(/\.[a-z0-9]+$/i,'')+'.jpg';
+      if(blob!==f){var ne=blob.type==='image/webp'?'webp':'jpg';if(ext!==ne&&!(ne==='jpg'&&ext==='jpeg'))nm=nm.replace(/\.[a-z0-9]+$/i,'')+'.'+ne}
       if(blob.size>FILE_MAX){bad.push(nm+' (máx. 20 MB)');return}
       var fcat=cat;
       if(cat==='Foto'&&!isImg){
