@@ -199,7 +199,8 @@ location ^~ /server/ { return 404; }
 EOF
   [ -f /etc/nginx/snippets/nexora-proxy.conf ] || { bad "falta /etc/nginx/snippets/nexora-proxy.conf (instalação da API); a restaurar"; restaurar_nginx; return; }
   # ligações no ficheiro do site (uma só vez cada)
-  cp -a "$SITE" "$SITE.antes-proteger.$(date +%s)"
+  rm -f /etc/nginx/sites-enabled/*.antes-proteger.* /etc/nginx/sites-available/*.antes-proteger.* 2>/dev/null   # restos de versões anteriores: o nginx lê tudo o que está em sites-enabled
+  cp -a "$SITE" "$(cat "$BK/ultimo" 2>/dev/null || echo /tmp)/site-antes.conf"
   grep -q 'snippets/nexora-api.conf' "$SITE" || sed -i '0,/^[[:space:]]*location \/ {/s//    include \/etc\/nginx\/snippets\/nexora-api.conf;\n&/' "$SITE"
   grep -q 'snippets/nexora-sec.conf' "$SITE" || sed -i '0,/server_name[^;]*;/s//&\n    include \/etc\/nginx\/snippets\/nexora-sec.conf;/' "$SITE"
   if nginx -t >/tmp/nx-protecao.log 2>&1; then systemctl reload nginx && ok "nginx recarregado com os novos limites e cabeçalhos"; nginx_verificar
