@@ -3,6 +3,7 @@
 # Uso (como root, na VPS):
 #   bash deploy/proteger.sh auditar        só lê e mostra o estado (não altera nada)
 #   bash deploy/proteger.sh aplicar        firewall, fail2ban, sysctl, PostgreSQL local, nginx (limites + cabeçalhos)
+#   bash deploy/proteger.sh nginx          só a fase do nginx (limites, cabeçalhos, /health), mostra o erro se falhar
 #   bash deploy/proteger.sh ssh-ativar     desliga a palavra-passe do SSH (só se a chave já entrou; reverte sozinho em 10 min)
 #   bash deploy/proteger.sh ssh-confirmar  confirma o SSH só por chave (cancela a reversão automática)
 #   bash deploy/proteger.sh ssh-reverter   volta a permitir palavra-passe
@@ -316,6 +317,6 @@ testar(){
 
 [ "${NX_SOURCE:-0}" = 1 ] && return 0 2>/dev/null
 case "$CMD" in
-  auditar) auditar;; aplicar) aplicar;; ssh-ativar) ssh_ativar;; ssh-confirmar) ssh_confirmar;; ssh-reverter) ssh_reverter;; testar) testar;;
+  auditar) auditar;; aplicar) aplicar;; nginx) fazer_backup; f_nginx;; ssh-ativar) ssh_ativar;; ssh-confirmar) ssh_confirmar;; ssh-reverter) ssh_reverter;; testar) testar;;
   *) sed -n 2,12p "$0"; exit 1;;
 esac
