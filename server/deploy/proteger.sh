@@ -201,8 +201,17 @@ EOF
   cp -a "$SITE" "$SITE.antes-proteger.$(date +%s)"
   grep -q 'snippets/nexora-api.conf' "$SITE" || sed -i '0,/^[[:space:]]*location \/ {/s//    include \/etc\/nginx\/snippets\/nexora-api.conf;\n&/' "$SITE"
   grep -q 'snippets/nexora-sec.conf' "$SITE" || sed -i '0,/server_name[^;]*;/s//&\n    include \/etc\/nginx\/snippets\/nexora-sec.conf;/' "$SITE"
-  if nginx -t >/tmp/nx-protecao.log 2>&1; then systemctl reload nginx && ok "nginx recarregado com os novos limites e cabeçalhos"
+  if nginx -t >/tmp/nx-protecao.log 2>&1; then systemctl reload nginx && ok "nginx recarregado com os novos limites e cabeçalhos"; nginx_verificar
   else bad "nginx -t falhou; nada ficou em uso:"; sed 's/^/    /' /tmp/nx-protecao.log; restaurar_nginx; fi
+}
+nginx_verificar(){
+  # confirma na configuração EFETIVA (nginx -T) que as rotas novas estão ativas e não há cópias antigas a ganhar
+  local T; T="$(nginx -T 2>/dev/null)"
+  echo "$T" | grep -nE "^# configuration file .*(sites-enabled|conf.d)" | sed 's/^/    ficheiro em uso: /' | head -8
+  local n1 n2; n1="$(echo "$T" | grep -cE 'location = /health')"; n2="$(echo "$T" | grep -cE 'location \^~ /functions/v1/vps-')"
+  [ "$n1" = 1 ] && ok "/health ativo (1 definição)" || warn "/health definido $n1 vez(es) na configuração efetiva"
+  [ "$n2" = 1 ] && ok "rotas vps- na zona larga (1 definição)" || warn "rotas vps- definidas $n2 vez(es): há outra configuração do site a ganhar"
+  echo "$T" | grep -nE "server_name|listen .*443|location (\^~|=) /(health|functions|rest|auth)" | sed 's/^/    /' | head -40
 }
 f_updates(){
   echo "==> Fase: atualizações de segurança automáticas"
@@ -288,7 +297,7 @@ testar(){
   t "páginas: /, /software-para-stands.html, /parcerias.html, /avaliar.html, /robots.txt, /sitemap.xml" bash -c "for p in / /software-para-stands.html /parcerias.html /avaliar.html /robots.txt /sitemap.xml; do c=\$(curl -sk -m 10 -o /dev/null -w '%{http_code}' --resolve $DOM:443:127.0.0.1 https://$DOM\$p); [ \$c = 200 ] || { echo \"\$p=\$c\"; exit 1; }; done; echo todas 200"
   t "login: credenciais erradas respondem 400/401 (não 5xx/403/429)" esperar '40[01]' -X POST -H 'Content-Type: application/json' -H 'apikey: x' -d '{"email":"teste-protecao@invalid.nexora","password":"errada-123"}' "https://$DOM/auth/v1/token?grant_type=password"
   t "registo/acesso rápido: pedido inválido responde 4xx de validação (sem criar nada)" esperar '4[0-2][0-9]' -X POST -H 'Content-Type: application/json' -d '{"action":"teste-protecao"}' "https://$DOM/functions/v1/nexora-register"
-  t "painel admin: /functions/v1/vps-status sem sessão responde 401 (não 404/5xx)" esperar '40[13]' "https://$DOM/functions/v1/vps-status"
+  t "painel admin: /functions/v1/vps-status sem sessão responde 401/403 (não 404/5xx)" esperar '40[13]' "https://$DOM/functions/v1/vps-status"
   t "painel admin: 40 pedidos seguidos a vps-status NÃO dão 429 (zona larga)" bash -c "n=0; for i in \$(seq 40); do c=\$(curl -sk -m 5 -o /dev/null -w '%{http_code}' --resolve $DOM:443:127.0.0.1 https://$DOM/functions/v1/vps-status); [ \$c = 429 ] && n=\$((n+1)); done; echo \"\$n x 429\"; [ \$n = 0 ]"
   t "cabeçalhos de segurança na página inicial" bash -c "h=\$(curl -skI -m 10 --resolve $DOM:443:127.0.0.1 https://$DOM/); for k in strict-transport-security x-content-type-options x-frame-options referrer-policy permissions-policy; do echo \"\$h\" | grep -qi \"^\$k:\" || { echo falta \$k; exit 1; }; done; echo 5/5; echo \"\$h\" | grep -qi '^server: nginx/' && { echo ' (versão do nginx visível)'; exit 1; } || true"
   t "limite do login funciona: 80 tentativas rápidas geram 429" bash -c "n=0; for i in \$(seq 80); do c=\$(curl -sk -m 5 -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{}' --resolve $DOM:443:127.0.0.1 'https://$DOM/auth/v1/token?grant_type=password'); [ \$c = 429 ] && n=\$((n+1)); done; echo \"\$n x 429\"; [ \$n -gt 0 ]"
