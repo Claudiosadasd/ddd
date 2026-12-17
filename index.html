@@ -4,7 +4,7 @@
 <script>if(window.top!==window.self){try{window.top.location=window.self.location}catch(e){document.documentElement.style.display="none"}}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; media-src 'self' blob:; frame-src 'self' blob:; connect-src 'self' https://nexora-auto.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; media-src 'self' blob:; frame-src 'self' blob:; connect-src 'self' https://nexora-auto.com https://api.country.is https://get.geojs.io; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <script>if(top!==self){try{top.location=self.location}catch(e){document.documentElement.style.display='none'}}</script>
 <link rel="icon" href="/favicon.ico" sizes="any">
@@ -12,6 +12,7 @@
 <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="theme-color" content="#0B1630">
+<script src="/i18n.js"></script>
 <title>Software de gestão para stands automóveis em Portugal · NEXORA AUTO PRO</title>
 <meta name="description" content="Gestão de stand automóvel numa só vista: stock, dossiê por viatura, compras, vendas, comissões e IUC. Grátis até 10 viaturas; Pro desde 14,92 €/mês.">
 <link rel="canonical" href="https://nexora-auto.com/">
@@ -808,7 +809,7 @@ body.mob .pwr span{display:none}
       <button class="menu-btn" id="menuBtn" aria-label="Abrir menu"><svg width="18" height="18" viewBox="0 0 20 20"><path d="M3 5.5h14M3 10h14M3 14.5h14" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>
       <img class="top-logo" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMgAAADICAIAAAAiOjnJAAAMVklEQVR4nO2de2xT9xXHf9eO7RDyfghCUhJoHDaqwei0oWntxpjoqlZlmigItUhjpYOum6rS0hIBWx88FPqiQm030tJmGiA21lVrBapWraOj0sSk0cJUNpIACSVAROI8CYkTX+8PV14WO44f5/wel+/nr8Sxz+/m5uOb8/v5d8615q5oFQBQ41J9AMCZQCzAAsQCLEAswALEAixALMACxAIsQCzAAsQCLEAswALEAixALMACxAIsQCzAAsQCLEAswALEAixALMACxAIsQCzAAsQCLEAswALEAixALMACxAIsQCzAAsQCLEAswALEAixALMACxAIsQCzAAsQCLEAswALEAixALMACxAIsQCzAAsQCLEAswALEAixALMACxAIsQCzAAsQCLGSpPoBkWX1H/9YtP7JtmypgVk7FjK/vtiw3VUA5FOW5/tZQ6XJZJNHqf9P92yN9JKHGYcwV6/vfrn1ozUrCgKOD7X0XjxAGlMMts31UVgkhTjYPU4Uahxli+TxWbVXWL+oeLikuJAzb27o/NMLyfuVjfq2PKtRQ0D7TGqSKNg4zxJpT7c32uvJyp25/aj1h2HBoKNDSSBhQAvP8ZGI1tY0Oj4Spoo3DDLG+VO2NfLFq5dJbvzqXMPJgx4fDfc2EAbmJnorM+Q/b5UqYItb8MW/TXfWbaIMHmvfQBuRjRllWaQHZn4wvwRImivW1Bbfct+IewuDB/paByx8SBuRjPt3/QQGxivJcVdP/b1Fgx9Prc6fmEA7Rfe4te/Q6YUAmCMUK9IVaL49QRYvFALFiJ9ilJUVbNj5MOIQ90t9z/gBhQCYIxTp9fiTMlbgLYYRYcdPVnz64srammnCU/vbDI4MXCQOSY1mitopsQZs1cxdGiBX3bep2u1+qryMdxw40NZAGJGbOTG+214zMXRgh1rwJlgQX3b5w2Q/uIBxoqOfUQMcxwoC0THQe0uNU040tVuIJ9vaniLP4nnON2mbxhAnWpauhzt4QVbS46C5W4rNZWTH9iUfXEA4XGu7qaTtEGJAQQrG4/w8K/cWadKH55+tWEWfxF9/VMIv3eaxxay6ZwJ25C/3FmvRt6vN5d27dQDlkeLSreS9lQArm+c3Y1BBFa7EsS3ylxjPp05Ys/tbddy4iHHe4+5NrV48TBswcwv+Dth0+dYOLlfwE+8UdG73eyRVMnu6WhrDNuDCdKoRiNX3OuKkhitZiJT/BrqyY/vgjDxAOHRru6r3wNmHADCFca+BeaIigtVhfrkphi8iGRx6omDGNcPTetj+MDnUSBkyb0gI34aaGf7exZ+5Cc7FSepv6fN4Xtm+kHD48Gmh+nTJgupi1NBpBX7F8Hqv2ptQ+Grvnru9+b9E3CY/hetfx610nCAOmB2GCNRS0z1y4sa9Y6U2wn9v2BG0WHzi7V3kWTyjWv1p4NzVE0Ves9M7mHP+sn629n/AwRgfb+z5/lzBgqiS55pIkElawIjhNLCHEk+sfJM7iLxxSmMWbtakhir5ipZ2x5uVO3fbLRwmPJBwa6j7bSBgwJUzM3IW2YmU4wV7+wzu/c9s3CI9n8OrH17tPEgZMnpTWXBLT2Wtzb2qIoqlYmb9NX6qvc7kof7tAc0M4LOmvMhbjlkYjaCpW5vOgOf5ZDijJT2PNJQHSEizhYLGEEA4oyTduU0MUHcWimmA7oCTfuE0NUXQUq7rcQzXBXrVyaVl5LUmoCJJL8gkL6tuuhCRsaoiio1i09b7T5z5E+2sGmvdIy+LN2o48FoeL1dlr94Vm55YvoQoohAj2t/Rf/oAw4ESUFrhnlJFtR4ZY9BPswtn3uzx5VDGFEL3nZWTxhi6NRtBOLI4JttuTXzCL8gNEe6S/59x+woBxMXFTQxTtxJpT7SWcYEfLUfLKl3jzaqjCCiEGLn/AncUTZu5NbaNyNjVE0U4s2gn2Z+e+uP5blrvYv44qciQ8a2MtyxJzZ5m3qSGKk8VquxLq7v9fl2Vfvj9n2mKq4IK5sVZ1uac439TMXThbrNizWVyz2nJnU8UXnI21DOqxFhe9xOKeYLs9+QUzl1PFF5Esnqckn3bN5dLVUapoSaKXWITpqpigkDz/pqVZORWEozCV5JvSxHYi9BJLQhNzy+UpvpmyjwhHSX6krz1VNJkfEUbRSyw5TcynlNw6pWQh1UCCoSQ/0teeKtpJuUujETQSS+YEu9j/E2FR3keItiSfac1FJhqJJXOCnZVdWlB1L9VYgrokn2/NRRoaiSUhcx9Lwcxlbl8J4YiEJfmmZ+5CK7EkNzG3XJ6imrVUIwpBVpIf29c+E+SvYEVwplhJNjGfWrbQV7SAalBBVJJvyo3jEqOLWKom2CX+NbRZfOYl+abcOC4xuoilaoLtyanMq1xKNa6gKMk35cZxidFFLMmZ+1gKq5YTZ/GZleQ7IHMX+oilsIm5K2tK4ezVVKOLzEryDbpxXGIcKFYaZzN32u3ZhfOoDkBkUJJv+qaGKFqIpcMEu7h2LXUxTzol+QbdOC4xWoilwwTbk1OZV3E31TGIdEvyDbpxXGK0EIswXbXtcNoT7MJZ9xEX86RYkm/WjeMSo4VYmjQxd2VNKZr9Y6ojEamX5BvaYy0uWoilT6ee3PLFtMU8KZXkG11IOA71Yuk2wS72r1NVkm/WjeMSo14s3SbYvny/qpJ8czs1xKJeLMLMfShok0ywlZTkG3fjuMSoF0vDJuZKSvLN7bEWF8ViadvEXH5Jvrk91uKiWCxtJ9jyS/I1WXOhQrFYOk+wJZfk67PmQoJisTRvYi6tJN/EG8clxjlXLI63qduTX1BNncWfPxD7uM5X7vRQKZYRTczzK+8iLslvPxxbkm90j7W4qBTLiAm2ZbmL/aTFPMIONDWMe0jDNZcMUSmWKRPsKUXzc8puIww41HNqoONY9Ftt11wyQaVYBjUxL7qZOIvvOdcYzeIJ+9oLDdbcIzjkisX9Ns3KLqVtrBUa7oo21tLt01ISlIllXBNzvsZapvdYi4sysYybYPM11tJ8zSU9lIll4gSbo7FWMHBc/zWXNFAmlqFNzOkba519fWSErJZGk8xdqBLL3CbmWdmltCX5Q9c6X9mzjySUqh5rcVEjltFNzMlL8p9/ee/F9iuZx1HVYy0uasQyeoJNXpI/cG1w8zO7Mo+jT4IlHCCWkgk2eUn+23/689FjmbbHhVhOaKhCXpL/WF19KJTRth99MnehRCwHNDEXDCX5TS2tv3rjYNovV9hjLS4KxHJAE/MI5CX523a+1tnVnd5rFfZYi4sCsRzQxDwCeUn+wLXBTU+nmcVrlWAJ08VSPsEmL8k/8Pv3/vnJZ2m8EGI5IXMfC3lJ/vq6HWlk8TqcirHIFkuHHmu0kJfkn/j09Fv7/pjSS9T2WIuLbLF06LFGDnlJ/tb61LJ4tT3W4iJbLGc0MR8HeUl+V6Dn2fpXk3++8rrnWGSL5Ywm5rGQl+Q37nsn+Sxe4ZrLRMgWy2GZexTyknzbttfX7UjyyVqdighSxdKtxxot5CX5Jz49ve/g5De5UN5jLS5SxTJ6U0MykJfkb35mV//AtcTP0fA8CHPF0nCCLRhK8rsCPVvrX0v8HIjlnCbmCSAvyf/13oNnms8neMKNLpaTmpgngLwk37btx+rqJ/5p+n3tWZEnlrY91sghL8n/6ON/HHrn/bg/0qHHWlzkiWVcIWEmkJfkb3n25bhZvLbnQZ5YTmpiPinkJfntlzqe2/VG7OPaXrmNFEvbszkW8pL8Vxv2x2bx2p4KSWI5b1PDpJCX5AeDI09ueX7sI3quuUSQJJYjNzVMCnlJ/l+O/v29I3+NfqvtmouQJpYmN46TD3lJ/obNO4eHv/j1tV1zEdLEclgT8+TJyi4tqLqXMGD7pY4Xdr8Z+VrnK7cksRzZqSdJCmYuoy3Jf3H3m5GSfJ1PhQyxnL2pYVIsl6eohnItPhgceXzTTs3XXGSI5fhNDZMytWyhr2gBYcDD7x9t/N1HhAHJseauaFV9DMCBqL+tHHAkEAuwALEACxALsACxAAsQC7AAsQALEAuwALEACxALsACxAAsQC7AAsQALEAuwALEACxALsACxAAsQC7AAsQALEAuwALEACxALsACxAAsQC7AAsQALEAuwALEACxALsACxAAsQC7AAsQALEAuwALEACxALsACxAAsQC7AAsQALEAuwALEACxALsACxAAsQC7AAsQALEAuwALEAC/8Fh9FclfoFissAAAAASUVORK5CYII=" alt=""><div class="crumb"><span id="crumbOrg">Auto Norte, Lda.</span> / <b id="crumbLabel">Dashboard</b></div>
       <label class="search"><svg width="14" height="14" viewBox="0 0 20 20" fill="none"><circle cx="8.5" cy="8.5" r="5.5" stroke="currentColor" stroke-width="1.6"/><path d="M16 16l-3.3-3.3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><input id="globalSearch" placeholder="Pesquisar viatura, cliente, matrícula…" autocomplete="off" maxlength="80"><div class="gs-res" id="gsRes" hidden></div></label>
-      <button class="topbar-icon" id="devBtn" type="button" aria-label="Mudar de vista"></button>
+      <span id="nxLangMount"></span><button class="topbar-icon" id="devBtn" type="button" aria-label="Mudar de vista"></button>
       <div id="notifWrap"><button class="topbar-icon" id="notifBell" aria-label="Notificações" aria-haspopup="true"><svg width="15" height="15" viewBox="0 0 20 20" fill="none"><path d="M5 8a5 5 0 0 1 10 0c0 3.2 1 4.3 1.6 5H3.4C4 12.3 5 11.2 5 8Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8.2 16a2 2 0 0 0 3.6 0" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span class="notif-badge" id="notifBadge" style="display:none">0</span></button><div class="notif-panel" id="notifPanel" hidden></div></div>
       <div class="user-chip"><span class="user-avatar" id="meAvatar">JS</span><span class="user-meta"><strong id="meName">João Silva</strong><select class="role-select" id="meSelect" aria-label="Ver a aplicação como"></select></span></div>
       <button class="pwr" id="btnLogout" type="button" aria-label="Desligar e sair da conta" title="Desligar e sair da conta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v8"/><path d="M6.4 6.9a8 8 0 1 0 11.2 0"/></svg><span>Desligar</span></button>
@@ -1065,10 +1066,10 @@ body.mob .pwr span{display:none}
 /* ---------------- data model ---------------- */
 var STORAGE_KEY='nexora-demo-v3';
 var uid=function(){return 'id-'+Math.random().toString(36).slice(2,10)+Date.now().toString(36)};
-var euro=function(cents){var n=Number(cents||0)/100;return n.toLocaleString('pt-PT',{style:'currency',currency:'EUR'})};
+var euro=function(cents){var n=Number(cents||0)/100;return n.toLocaleString((window.NX_LOC||'pt-PT'),{style:'currency',currency:'EUR'})};
 var escapeHtml=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
 var todayISO=function(){return new Date().toISOString().slice(0,10)};
-var fmtDate=function(iso){if(!iso)return '—';var d=new Date(iso+'T00:00:00');return d.toLocaleDateString('pt-PT',{day:'2-digit',month:'short',year:'numeric'})};
+var fmtDate=function(iso){if(!iso)return '—';var d=new Date(iso+'T00:00:00');return d.toLocaleDateString((window.NX_LOC||'pt-PT'),{day:'2-digit',month:'short',year:'numeric'})};
 
 function recentDate(monthsAgo,day){var d=new Date();d.setDate(1);d.setMonth(d.getMonth()-monthsAgo);d.setDate(Math.min(day,28));return d.toISOString().slice(0,10);}
 
@@ -1214,7 +1215,7 @@ function storageHtml(){
 
 function activeCount(){return STORE.vehicles.filter(function(v){return v.status!=='Vendida'}).length}
 function activeSales(){return STORE.sales.filter(function(x){return x.status!=='anulada'})}
-function ruleText(c){return c.kind==='fixed'?('Fixa · '+euro(c.fixedCents)):((Number(c.percentBp)/100).toLocaleString('pt-PT')+'% da '+(c.basis==='margin'?'margem':'venda'))}
+function ruleText(c){return c.kind==='fixed'?('Fixa · '+euro(c.fixedCents)):((Number(c.percentBp)/100).toLocaleString((window.NX_LOC||'pt-PT'))+'% da '+(c.basis==='margin'?'margem':'venda'))}
 
 /* ---------------- toast ---------------- */
 function toast(msg,kind){
@@ -1606,7 +1607,7 @@ function saleMargin(sale){
 
 function monthBuckets(records,dateKey,valueFn){
   var now=new Date();var months=[];
-  for(var i=5;i>=0;i--){var d=new Date(now.getFullYear(),now.getMonth()-i,1);months.push({key:d.getFullYear()+'-'+d.getMonth(),label:d.toLocaleDateString('pt-PT',{month:'short'}).replace('.',''),total:0});}
+  for(var i=5;i>=0;i--){var d=new Date(now.getFullYear(),now.getMonth()-i,1);months.push({key:d.getFullYear()+'-'+d.getMonth(),label:d.toLocaleDateString((window.NX_LOC||'pt-PT'),{month:'short'}).replace('.',''),total:0});}
   records.forEach(function(r){
     var iso=r[dateKey];if(!iso)return;var d=new Date(iso+'T00:00:00');var key=d.getFullYear()+'-'+d.getMonth();
     var bucket=months.find(function(m){return m.key===key});
@@ -1658,7 +1659,7 @@ function renderFrota(){
       '<div class="dossier-body">'+
         '<div class="dossier-top"><div><h4>'+escapeHtml(v.brand)+' '+escapeHtml(v.model)+'</h4><span>'+escapeHtml(v.version||'')+'</span></div><span class="pill '+pillClass+'">'+escapeHtml(v.status)+'</span></div>'+
         '<div class="dossier-plate">'+escapeHtml(v.plate||'s/ matrícula')+'</div>'+
-        '<div class="dossier-specs"><span>'+(v.year||'—')+'</span><span>'+(v.km?Number(v.km).toLocaleString('pt-PT')+' km':'—')+'</span><span>'+escapeHtml(v.fuel||'—')+'</span></div>'+
+        '<div class="dossier-specs"><span>'+(v.year||'—')+'</span><span>'+(v.km?Number(v.km).toLocaleString((window.NX_LOC||'pt-PT'))+' km':'—')+'</span><span>'+escapeHtml(v.fuel||'—')+'</span></div>'+
         '<div class="dossier-foot"><strong class="num">'+euro(v.askingCents)+'</strong><small>margem est. '+margin.toFixed(0)+'%</small></div>'+
         '<button class="btn btn-ghost dossier-open" type="button" data-dossier="'+v.id+'">Abrir dossiê</button>'+
         '<div class="dossier-actions"><button class="icon-btn" data-edit-vehicle="'+v.id+'">✎ Editar</button><button class="icon-btn danger" data-del-vehicle="'+v.id+'">× Apagar</button></div>'+
@@ -1840,7 +1841,7 @@ function renderMetas(){
   var admin=isAdmin(),now=new Date();
   if(!metasYM)metasYM={y:now.getFullYear(),m:now.getMonth()+1};
   var y=metasYM.y,m=metasYM.m,pre=y+'-'+(m<10?'0':'')+m;
-  var monthName=new Date(y,m-1,1).toLocaleDateString('pt-PT',{month:'long',year:'numeric'});
+  var monthName=new Date(y,m-1,1).toLocaleDateString((window.NX_LOC||'pt-PT'),{month:'long',year:'numeric'});
   document.getElementById('metasSubtitle').textContent='Objetivos de '+monthName+' · vendas anuladas não contam';
   var sellers=STORE.sellers.filter(function(x){return x.role==='staff'&&(admin||x.id===STORE.me)});
   document.getElementById('metasGrid').innerHTML=sellers.map(function(x){
@@ -1937,7 +1938,7 @@ function renderMe(){
   ['orgName','crumbOrg','dashOrg','setOrg'].forEach(function(id){var el=document.getElementById(id);if(el)el.textContent=og.name});
   document.getElementById('orgDot').textContent=og.name.replace(/[^A-Za-zÀ-ÿ ]/g,'').split(' ').filter(Boolean).map(function(w){return w[0]}).join('').slice(0,2).toUpperCase()||'ST';
   sel.style.display=(CUR_ACC&&CUR_ACC.role==='staff')||STORE.sellers.length<2?'none':'';
-  var stx=document.getElementById('setTerms');if(stx&&CUR_ACC&&CUR_ACC.terms)stx.textContent='Aceites em '+new Date(CUR_ACC.terms.at).toLocaleString('pt-PT')+' · versão '+CUR_ACC.terms.version;
+  var stx=document.getElementById('setTerms');if(stx&&CUR_ACC&&CUR_ACC.terms)stx.textContent='Aceites em '+new Date(CUR_ACC.terms.at).toLocaleString((window.NX_LOC||'pt-PT'))+' · versão '+CUR_ACC.terms.version;
   document.getElementById('planUsage').textContent=isFinite(planLimit())?activeCount()+' de '+planLimit()+' viaturas ativas':activeCount()+' viaturas ativas · ilimitado';
   var ub=usedBytes(),qb=quotaBytes();document.getElementById('planStore').textContent='Anexos: '+fmtStore(ub)+' de '+(qb/GB)+' GB';document.getElementById('planStoreBar').style.width=Math.min(100,ub/qb*100).toFixed(1)+'%';
 }
@@ -1958,7 +1959,7 @@ function renderOrgRow(){
 function renderAudit(){
   var el=document.getElementById('auditBox');if(!el)return;
   var a=(STORE.audit||[]).slice(0,10);
-  el.innerHTML='<h4>Registo de ações do administrador</h4>'+(a.length?'<ul class="audit">'+a.map(function(x){return '<li><span>'+new Date(x.at).toLocaleString('pt-PT')+'</span> <b>'+escapeHtml(x.by)+'</b> · '+escapeHtml(x.action)+'</li>'}).join('')+'</ul>':'<p>Sem ações registadas.</p>');
+  el.innerHTML='<h4>Registo de ações do administrador</h4>'+(a.length?'<ul class="audit">'+a.map(function(x){return '<li><span>'+new Date(x.at).toLocaleString((window.NX_LOC||'pt-PT'))+'</span> <b>'+escapeHtml(x.by)+'</b> · '+escapeHtml(x.action)+'</li>'}).join('')+'</ul>':'<p>Sem ações registadas.</p>');
 }
 function renderAll(){
   renderMe();renderTeam();renderOrgRow();renderAudit();renderDashboard();renderFrota();renderClientes();renderKanban();renderCompras();renderAvaliador();renderMarketplace();renderVendas();renderDespesas();renderFaturacao();renderRelatorios();renderDanos();renderFornecedores();renderComissoes();renderMetas();renderIuc();refreshFeatUI();
@@ -2077,7 +2078,7 @@ function avFicha(id){
   var tel=String(l.phone||'').replace(/[^\d+]/g,'');
   document.getElementById('modalRoot').innerHTML='<div class="modal-backdrop" id="modalBackdrop"><div role="dialog" aria-modal="true" class="modal" style="max-width:480px"><div class="modal-head"><div><span>FICHA PARA NEGOCIAR</span><h2>'+escapeHtml(l.brand+' '+l.model)+'</h2></div><button id="modalClose" aria-label="Fechar">×</button></div>'+
    '<div style="font-size:20px;font-weight:800;margin-bottom:8px">'+euro(l.low*100)+' – '+euro(l.high*100)+' <span style="font-size:12px;font-weight:500;color:var(--muted)">estimativa</span></div>'+
-   row('Matrícula',l.plate)+row('Ano',l.year)+row('Quilómetros',Number(l.km).toLocaleString('pt-PT')+' km')+row('Combustível',l.fuel)+row('Estado',l.cond)+row('Cliente',l.name)+row('Telemóvel',l.phone)+row('Email',l.email)+row('Pedido em',fmtDate(new Date(l.at).toISOString().slice(0,10)))+row('Autorização de contacto',l.consent?'Sim':'Não')+
+   row('Matrícula',l.plate)+row('Ano',l.year)+row('Quilómetros',Number(l.km).toLocaleString((window.NX_LOC||'pt-PT'))+' km')+row('Combustível',l.fuel)+row('Estado',l.cond)+row('Cliente',l.name)+row('Telemóvel',l.phone)+row('Email',l.email)+row('Pedido em',fmtDate(new Date(l.at).toISOString().slice(0,10)))+row('Autorização de contacto',l.consent?'Sim':'Não')+
    '<div class="modal-actions" style="margin-top:16px"><button type="button" class="btn btn-ghost" id="modalCancel">Fechar ficha</button></div></div></div>';
   var cl=function(){document.getElementById('modalRoot').innerHTML=''};
   document.getElementById('modalClose').onclick=cl;document.getElementById('modalCancel').onclick=cl;
@@ -2092,7 +2093,7 @@ function renderAvaliador(){
   document.getElementById('avalBody').innerHTML=list.map(function(x){
     var tel=String(x.phone||'').replace(/[^\d+]/g,'');
     return '<tr><td>'+fmtDate(new Date(x.at).toISOString().slice(0,10))+'</td><td class="cell-primary">'+escapeHtml(x.name||'—')+(x.example?' <span class="pill flat">exemplo</span>':'')+'<span class="cell-sub">'+escapeHtml(x.stand||'')+'</span></td>'+
-      '<td>'+escapeHtml(x.brand)+' '+escapeHtml(x.model)+'<span class="cell-sub">'+escapeHtml(x.plate)+' · '+escapeHtml(String(x.year))+' · '+escapeHtml(Number(x.km).toLocaleString('pt-PT'))+' km</span></td>'+
+      '<td>'+escapeHtml(x.brand)+' '+escapeHtml(x.model)+'<span class="cell-sub">'+escapeHtml(x.plate)+' · '+escapeHtml(String(x.year))+' · '+escapeHtml(Number(x.km).toLocaleString((window.NX_LOC||'pt-PT')))+' km</span></td>'+
       '<td class="num">'+euro(x.low*100)+' – '+euro(x.high*100)+'</td><td>'+escapeHtml(x.phone||'—')+'</td>'+
       '<td>'+(x.billable?'<span class="pill good">Sim</span>':'<span class="pill warn">Duplicado</span>')+'</td>'+
       '<td class="num"><button class="btn btn-primary" type="button" data-lead-ficha="'+escapeHtml(x.id)+'">Abrir ficha</button></td></tr>';
@@ -2178,7 +2179,7 @@ function renderChats(){
   document.getElementById('chHead').innerHTML=c?escapeHtml(c.stand)+' · '+escapeHtml(c.listingLabel)+(cl0?'':' <button type="button" class="btn btn-ghost" data-ch-del="'+escapeHtml(c.id)+'" aria-label="Apagar conversa" style="float:right">× Apagar conversa</button>'):'Nenhuma conversa selecionada';
   box.innerHTML=c?(c.msgs.map(function(m){
     var mine=m.from==='me';
-    return '<div style="justify-self:'+(mine?'end':'start')+';max-width:80%;background:'+(mine?'var(--accent)':'var(--card)')+';color:'+(mine?'#fff':'var(--ink)')+';border:1px solid '+(mine?'transparent':'var(--line)')+';border-radius:12px;padding:8px 11px;font-size:13px"><div style="font-size:10.5px;opacity:.75;margin-bottom:2px">'+escapeHtml(m.by)+' · '+new Date(m.at).toLocaleString('pt-PT',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})+'</div>'+escapeHtml(m.text)+'</div>';
+    return '<div style="justify-self:'+(mine?'end':'start')+';max-width:80%;background:'+(mine?'var(--accent)':'var(--card)')+';color:'+(mine?'#fff':'var(--ink)')+';border:1px solid '+(mine?'transparent':'var(--line)')+';border-radius:12px;padding:8px 11px;font-size:13px"><div style="font-size:10.5px;opacity:.75;margin-bottom:2px">'+escapeHtml(m.by)+' · '+new Date(m.at).toLocaleString((window.NX_LOC||'pt-PT'),{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})+'</div>'+escapeHtml(m.text)+'</div>';
   }).join('')||'<div style="color:var(--faint);font-size:12.5px">Ainda sem mensagens. Escreva a primeira.</div>'):'';
   box.scrollTop=box.scrollHeight;
   document.getElementById('chInput').disabled=!c;
@@ -2249,7 +2250,7 @@ function mkFicha(id){
   var tel=x.phone?String(x.phone).replace(/[^\d+]/g,''):'';
   document.getElementById('modalRoot').innerHTML='<div class="modal-backdrop" id="modalBackdrop"><div role="dialog" aria-modal="true" class="modal" style="max-width:480px"><div class="modal-head"><div><span>FICHA DA VIATURA</span><h2>'+escapeHtml(x.brand+' '+x.model)+'</h2></div><button id="modalClose" aria-label="Fechar">×</button></div>'+
    '<div style="font-size:22px;font-weight:800;margin-bottom:8px">'+euro(x.price*100)+'</div>'+
-   row('Versão',x.version)+row('Matrícula',x.plate)+row('Ano',x.year)+row('Quilómetros',Number(x.km).toLocaleString('pt-PT')+' km')+row('Combustível',x.fuel)+row('Cor',x.color)+row('Publicado em',fmtDate(new Date(x.at).toISOString().slice(0,10)))+row('Stand',x.stand+(x.city?' · '+x.city:''))+row('Telefone do stand',x.phone)+
+   row('Versão',x.version)+row('Matrícula',x.plate)+row('Ano',x.year)+row('Quilómetros',Number(x.km).toLocaleString((window.NX_LOC||'pt-PT'))+' km')+row('Combustível',x.fuel)+row('Cor',x.color)+row('Publicado em',fmtDate(new Date(x.at).toISOString().slice(0,10)))+row('Stand',x.stand+(x.city?' · '+x.city:''))+row('Telefone do stand',x.phone)+
    (x.notes?'<p style="font-size:12.5px;color:var(--muted);margin:10px 0 0">'+escapeHtml(x.notes)+'</p>':'')+
    '<div class="modal-actions" style="margin-top:16px"><button type="button" class="btn btn-ghost" id="modalCancel">Fechar</button>'+
    (tel?'<a class="btn btn-ghost" href="tel:'+escapeHtml(tel)+'">Ligar</a>':'')+
@@ -2307,7 +2308,7 @@ function applyServerPlan(){
   if(pro&&!BILL[k])return false;
   var before=STORE.plan+'|'+STORE.billing+'|'+(STORE.sub?STORE.sub.status+STORE.sub.renews:'');
   STORE.plan=pro?'pro':'free';
-  if(pro){var d=s.paid_until?new Date(s.paid_until+'T12:00:00'):null;STORE.billing=k;STORE.sub={total:BILL[k].total,method:s.stripe_mode==='payment'?'mbway':'cartao',renews:d?d.toLocaleDateString('pt-PT'):'',stripe:true,status:s.status};}
+  if(pro){var d=s.paid_until?new Date(s.paid_until+'T12:00:00'):null;STORE.billing=k;STORE.sub={total:BILL[k].total,method:s.stripe_mode==='payment'?'mbway':'cartao',renews:d?d.toLocaleDateString((window.NX_LOC||'pt-PT')):'',stripe:true,status:s.status};}
   else STORE.sub=null;
   return before!==(STORE.plan+'|'+STORE.billing+'|'+(STORE.sub?STORE.sub.status+STORE.sub.renews:''));
 }
@@ -2506,7 +2507,7 @@ function renderMarketplace(){
     return '<div class="panel" style="padding:0;overflow:hidden;display:flex;flex-direction:column">'+
       '<div style="height:96px;background:linear-gradient(135deg,'+tint+',#0f172a);display:flex;align-items:flex-end;justify-content:flex-end;padding:10px 12px;color:#fff;position:relative">'+brandBadge(x.brand)+'<span style="font-size:10.5px;opacity:.85">'+(x.own?'O seu stand':x.sample?'Exemplo':'')+'</span></div>'+
       '<div style="padding:13px 14px;display:grid;gap:5px;flex:1"><div style="font-weight:750">'+escapeHtml(x.brand)+' '+escapeHtml(x.model)+'</div><div style="font-size:12px;color:var(--muted)">'+escapeHtml(x.version)+'</div>'+
-      '<div style="font-size:12px;color:var(--muted)">'+escapeHtml(String(x.year))+' · '+escapeHtml(Number(x.km).toLocaleString('pt-PT'))+' km · '+escapeHtml(x.fuel)+'</div>'+
+      '<div style="font-size:12px;color:var(--muted)">'+escapeHtml(String(x.year))+' · '+escapeHtml(Number(x.km).toLocaleString((window.NX_LOC||'pt-PT')))+' km · '+escapeHtml(x.fuel)+'</div>'+
       '<div style="font-size:19px;font-weight:800;margin-top:4px">'+euro(x.price*100)+'</div>'+
       '<div style="font-size:11.5px;color:var(--faint)">'+escapeHtml(x.stand)+(x.city?' · '+escapeHtml(x.city):'')+'</div></div>'+
       '<div style="padding:0 14px 14px;display:grid;gap:8px"><button class="btn btn-ghost" type="button" data-mk-ficha="'+escapeHtml(x.id)+'" style="width:100%">Ver ficha</button>'+(x.own?'<div style="display:flex;gap:8px"><button class="btn btn-ghost" type="button" data-mk-edit="'+escapeHtml(x.id)+'" style="flex:1">✎ Editar</button><button class="btn btn-ghost" type="button" data-mk-del="'+escapeHtml(x.id)+'" style="flex:1">× Apagar</button></div>':'<button class="btn btn-primary" type="button" data-mk-contact="'+escapeHtml(x.id)+'" style="width:100%">Contactar stand</button>')+'</div></div>';
@@ -2595,7 +2596,7 @@ document.addEventListener('click',function(e){
     if(!cco){toast('Indica o nome da empresa.','err');return;}
     if(!document.getElementById('coTerms').checked){toast('Aceita os Termos e Condições para continuar.','err');return;}
     var bb=BILL[selBill],tot=bb.total,d=new Date();d.setMonth(d.getMonth()+bb.months);
-    STORE.plan='pro';STORE.billing=selBill;STORE.sub={total:tot,method:payMethod,renews:d.toLocaleDateString('pt-PT'),name:cn,company:cco,email:cem};
+    STORE.plan='pro';STORE.billing=selBill;STORE.sub={total:tot,method:payMethod,renews:d.toLocaleDateString((window.NX_LOC||'pt-PT')),name:cn,company:cco,email:cem};
     notify('O plano do stand foi alterado para Pro '+bb.n.toLowerCase()+'','sellers',{link:'view:planos'});audit('Compra do plano PRO '+bb.n.toUpperCase()+' · '+eur(tot));save();checkout=false;selBill=null;toast('Plano Pro '+bb.n.toLowerCase()+' ativo.','ok');renderAll();return;
   }
   var tp=e.target.closest('[data-toggle-plan]');if(tp){var to=STORE.plan==='pro'?'free':'pro';if(!isDemoAcc()){if(STORE.plan==='pro'){stripePortal(null);}else{location.hash='planos';toast('Escolhe um plano e paga com o Stripe para ativar o Pro.','warn');}return;}askConfirm('Mudar para o plano '+(to==='pro'?'Pro ('+billLabel()+', até 50 viaturas e 15 vendedores)':'Free (até 10 viaturas e 2 vendedores)')+'? Um downgrade nunca apaga dados; apenas impede novas entradas acima do limite.',function(){STORE.plan=to;notify('O plano do stand foi alterado para '+(to==='pro'?'Pro':'Free'),'sellers',{link:'view:definicoes'});audit('Plano alterado para '+to.toUpperCase());save();toast('Plano alterado para '+to.toUpperCase()+'.','ok');renderAll();},'Mudar plano');return;}
@@ -2686,7 +2687,7 @@ var RES_LABEL={vehicles:'viatura',customers:'cliente',leads:'oportunidade',costs
 var RES_VIEW={vehicles:'frota',customers:'clientes',leads:'crm',costs:'despesas',suppliers:'fornecedores',damages:'danos',iuc:'iuc',targets:'metas',tasks:'tarefas',sales:'vendas'};
 function uniq(a){return a.filter(function(x,i){return x&&a.indexOf(x)===i})}
 function cap(s){return s.charAt(0).toUpperCase()+s.slice(1)}
-function fmtDT(t){return new Date(t).toLocaleString('pt-PT',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})}
+function fmtDT(t){return new Date(t).toLocaleString((window.NX_LOC||'pt-PT'),{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})}
 function sellerById(id){return STORE.sellers.find(function(x){return x.id===id})}
 
 /* ---- notificações (persistem até serem apagadas por cada conta) ---- */
@@ -3000,7 +3001,7 @@ function renderDossier(){
   var ph=(v.priceHistory||[]).slice().reverse();
   var adm=isAdmin();
   var s1=sec('precos',adm?'Preços e margem':'Preços',kv(adm?[['Preço de compra',euro(v.purchaseCents)],['Custos acumulados',euro(costSum)],['Custo total',euro(total)],['Preço anunciado',euro(v.askingCents)],['Margem prevista',euro(margin)+' ('+mpct.toFixed(1).replace('.',',')+'%)',margin<0?'neg':'pos']].concat(activeSale?[['Preço de venda',euro(activeSale.priceCents)],['Margem real',euro(activeSale.priceCents-total)+' ('+(activeSale.priceCents?((activeSale.priceCents-total)/activeSale.priceCents*100).toFixed(1).replace('.',','):'0')+'%)',activeSale.priceCents-total<0?'neg':'pos']]:[]):[['Preço anunciado',euro(v.askingCents)]].concat(activeSale?[['Preço de venda',euro(activeSale.priceCents)]]:[]))+'<h4>Histórico do preço anunciado</h4>'+(ph.length?'<table class="mini-t"><tbody>'+ph.map(function(p,i){return '<tr><td>'+fmtDT(p.at)+'</td><td class="num">'+euro(p.cents)+'</td><td>'+escapeHtml(sellerName(p.by))+'</td><td>'+(i===ph.length-1?'Preço inicial':'Alteração')+'</td></tr>'}).join('')+'</tbody></table>':'<p class="empty-note">Sem alterações registadas desde a criação do dossiê.</p>'));
-  var s2=sec('ficha','Ficha técnica e aquisição',kv([['Matrícula',escapeHtml(v.plate||'—')],['Nº de quadro (VIN)',escapeHtml(v.vin||'—')],['Ano',v.year||'—'],['1.ª matrícula',v.firstReg?fmtDate(v.firstReg):'—'],['Quilómetros',v.km?Number(v.km).toLocaleString('pt-PT')+' km':'—'],['Combustível',escapeHtml(v.fuel||'—')],['Potência',v.power?v.power+' cv':'—'],['Caixa',escapeHtml(v.transmission||'—')],['Cor',escapeHtml(v.color||'—')],['Proprietários',v.owners||'—'],['Fornecedor',escapeHtml(sup?sup.name:'—')],['Data de aquisição',v.purchaseDate?fmtDate(v.purchaseDate):'—'],['Nº fatura de compra',escapeHtml(v.invoiceNo||'—')]]));
+  var s2=sec('ficha','Ficha técnica e aquisição',kv([['Matrícula',escapeHtml(v.plate||'—')],['Nº de quadro (VIN)',escapeHtml(v.vin||'—')],['Ano',v.year||'—'],['1.ª matrícula',v.firstReg?fmtDate(v.firstReg):'—'],['Quilómetros',v.km?Number(v.km).toLocaleString((window.NX_LOC||'pt-PT'))+' km':'—'],['Combustível',escapeHtml(v.fuel||'—')],['Potência',v.power?v.power+' cv':'—'],['Caixa',escapeHtml(v.transmission||'—')],['Cor',escapeHtml(v.color||'—')],['Proprietários',v.owners||'—'],['Fornecedor',escapeHtml(sup?sup.name:'—')],['Data de aquisição',v.purchaseDate?fmtDate(v.purchaseDate):'—'],['Nº fatura de compra',escapeHtml(v.invoiceNo||'—')]]));
   var s3=sec('fotos','Fotografias de apresentação',filesPanel('vehicle',v.id,{only:'Foto',cats:['Foto']}));
   var chk='<div class="dchk">'+need.map(function(c){var h=have(c),req=DOC_REQ.indexOf(c)>-1;return '<span class="'+(h?'ok':req?'miss':'rec')+'">'+(h?'✓ ':req?'! ':'○ ')+escapeHtml(c)+(req&&!h?' (obrigatório)':'')+'</span>'}).join('')+'</div>';
   var rel=vfiles.filter(function(f){return f.ownerType!=='vehicle'});
@@ -3161,7 +3162,7 @@ function renderCloudStatus(){
   var el=document.getElementById('cloudStatus');if(!el)return;
   var nf=STORE&&STORE.files?STORE.files.filter(function(f){return f.cloud}).length:0;
   if(!CLOUD.db&&!CLOUD.assets){el.textContent='Sem ligação neste momento: os dados ficam só neste navegador.';return;}
-  var hh=CLOUD.at?new Date(CLOUD.at).toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'}):'';
+  var hh=CLOUD.at?new Date(CLOUD.at).toLocaleTimeString((window.NX_LOC||'pt-PT'),{hour:'2-digit',minute:'2-digit'}):'';
   el.textContent='Ligada. '+(CLOUD.db?(CLOUD.err?'A última gravação falhou, vai tentar de novo. ':(hh?'Dados gravados às '+hh+'. ':'Os dados são gravados automaticamente. ')):'Base de dados indisponível. ')+(CLOUD.assets?nf+' ficheiro(s) guardado(s) na nuvem.':'Ficheiros só neste navegador.');
 }
 function scheduleSync(){if(!CLOUD.db||!STORE)return;clearTimeout(syncT);syncT=setTimeout(syncNow,2500)}
@@ -3699,7 +3700,7 @@ function exportZipPorCliente(opts){
   }).then(function(){
     return opts.pack?pkAddReports(z,put):null;
   }).then(function(){
-    var R=['COPIA DE SEGURANÇA NEXORA',new Date().toLocaleString('pt-PT'),'',
+    var R=['COPIA DE SEGURANÇA NEXORA',new Date().toLocaleString((window.NX_LOC||'pt-PT')),'',
       opts.pack?'PACOTE COMPLETO: Relatorio-da-conta.docx (Word), Relatorio-da-conta.pdf, Resumo-da-conta.png e a pasta «dados» (dados-completos.json e um CSV por tabela, abertos no Excel).':'',
       'Cada pasta tem o nome de um cliente, com a ficha (ficha.txt), os dados (dados.json), os documentos e os contratos das vendas.',
       'A pasta «_Stand (dados gerais)» tem a cópia completa (cópia-completa.json) e os restantes ficheiros (viaturas, despesas, danos, etc.).',
@@ -3739,7 +3740,7 @@ function pkModel(){
     {h:'Vendedores',cols:['Nome','Perfil','Email','Telefone','Ativo'],rows:A('sellers').map(function(s){return [s.name,s.role,s.email,s.phone,s.active===false?'Não':'Sim']})}
   ];
   T.forEach(function(t){t.rows=t.rows.map(function(r){return r.map(function(x){return x==null||x===''?'':String(x)})})});
-  return {org:name,date:new Date().toLocaleString('pt-PT'),title:'Relatório da conta — '+name,kpis:kpis,tables:T,top:avail.slice(0,7).map(function(v){return [v.brand+' '+v.model+(v.year?' · '+v.year:''),pkMoney(v.askingCents)]})};
+  return {org:name,date:new Date().toLocaleString((window.NX_LOC||'pt-PT')),title:'Relatório da conta — '+name,kpis:kpis,tables:T,top:avail.slice(0,7).map(function(v){return [v.brand+' '+v.model+(v.year?' · '+v.year:''),pkMoney(v.askingCents)]})};
 }
 function pkXml(s){return String(s==null?'':s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f￾￿]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
 function pkDocx(m){
