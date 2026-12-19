@@ -8,6 +8,7 @@ const authLib = require('./lib/auth');
 const register = require('./lib/register');
 const stripe = require('./lib/stripe');
 const reviews = require('./lib/reviews');
+const pubmkt = require('./lib/publicmkt');
 const sysinfo = require('./lib/sysinfo');
 const backups = require('./lib/backups');
 const monitor = require('./lib/monitor');
@@ -150,6 +151,24 @@ async function route(req, res) {
     const out = p.endsWith('checkout') ? await stripe.checkout(pool, a.claims, b) : await stripe.portal(pool, a.claims);
     return send(res, out.status, out.body);
   }
+  if (p === '/functions/v1/public-cars' && req.method === 'GET') { const out = await pubmkt.list(pool, url.searchParams); return send(res, out.status, out.body, { 'Cache-Control': 'public, max-age=' + (out.cache || 0) }); }
+  if (p === '/functions/v1/public-car' && req.method === 'GET') { const out = await pubmkt.one(pool, String(url.searchParams.get('id') || '')); return send(res, out.status, out.body, { 'Cache-Control': 'public, max-age=' + (out.cache || 0) }); }
+  if (p.startsWith('/functions/v1/public-photo/') && req.method === 'GET') return pubmkt.servePhoto(res, p.slice(27), send);
+  if (p === '/functions/v1/public-phone' || p === '/functions/v1/public-contact' || p === '/functions/v1/public-report') {
+    if (req.method !== 'POST') return send(res, 405, { error: 'Método inválido.' });
+    let b; try { b = JSON.parse((await readBody(req, 4000)) || '{}'); } catch (e) { return send(res, 400, { error: 'Pedido inválido.' }); }
+    const fn = p.endsWith('phone') ? pubmkt.phone : p.endsWith('contact') ? pubmkt.contact : pubmkt.report;
+    const out = await fn(pool, b, clientIp(req));
+    return send(res, out.status, out.body);
+  }
+  if (p === '/functions/v1/public-photo-add' || p === '/functions/v1/public-photo-del') {
+    if (req.method !== 'POST') return send(res, 405, { error: 'Método inválido.' });
+    const a = identify(req);
+    if (a.expired || a.invalid || a.role !== 'authenticated') return send(res, 401, { error: 'Sessão inválida.' });
+    let b; try { b = JSON.parse((await readBody(req, 900 * 1024)) || '{}'); } catch (e) { return send(res, e.status === 413 ? 413 : 400, { error: e.status === 413 ? 'Imagem demasiado grande.' : 'Pedido inválido.' }); }
+    const out = p.endsWith('add') ? await pubmkt.photoAdd(pool, a.claims, b) : await pubmkt.photoDel(pool, a.claims, b);
+    return send(res, out.status, out.body);
+  }
   if (p === '/functions/v1/reviews') {
     if (req.method === 'GET') { const out = await reviews.list(pool); return send(res, out.status, out.body, { 'Cache-Control': 'public, max-age=30' }); }
     if (req.method !== 'POST') return send(res, 405, { error: 'Método inválido.' });
@@ -269,5 +288,6 @@ async function startListener() {
   startListener().catch((e) => console.error('listener', e.message));
   const sweepStripe = () => stripe.sweep(pool).then((n) => { if (n) console.log('planos MB WAY expirados:', n); }).catch((e) => console.error('sweep', e.message));
   sweepStripe(); setInterval(sweepStripe, 3600 * 1000).unref();
+  pubmkt.sweep(pool); setInterval(() => pubmkt.sweep(pool), 3600 * 1000).unref();
   setInterval(() => pool.query("delete from auth.refresh_tokens where created_at < now() - interval '90 days'").catch(() => {}), 6 * 3600 * 1000).unref();
 })().catch((e) => { console.error('arranque falhou:', e.message); process.exit(1); });

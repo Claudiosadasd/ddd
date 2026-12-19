@@ -21,8 +21,9 @@ rm -rf "$APP/lib" "$APP/scripts" "$APP/migrate" "$APP/deploy"
 chown -R root:root /opt/nexora && chmod -R go-w /opt/nexora
 
 echo "==> 3/5 Migração da base de dados (Stripe + opiniões)"
-chmod 644 "$APP/migrate/stripe.sql" "$APP/migrate/extras.sql"
-for F in stripe extras; do
+chmod 644 "$APP/migrate/stripe.sql" "$APP/migrate/extras.sql" "$APP/migrate/public.sql"
+mkdir -p /var/lib/nexora/fotos && chown nexora:nexora /var/lib/nexora/fotos && chmod 750 /var/lib/nexora/fotos
+for F in stripe extras public; do
   runuser -u nexora -- psql -d nexora -v ON_ERROR_STOP=1 -q -f "$APP/migrate/$F.sql" 2>&1 | grep -v NOTICE || true
 done
 test -f "$APP/lib/reviews.js" || { echo "ERRO: falta lib/reviews.js"; exit 1; }
