@@ -94,7 +94,7 @@ function showDetail(id){
     var sp=[['Ano',c.year||'—'],['Quilómetros',c.km!=null?num(c.km)+' km':'—'],['Combustível',c.fuel||'—'],['Cor',c.color||'—']];
     v.innerHTML='<div class="crumb"><a href="/carros.html" data-back="1">← Todos os anúncios</a></div><div class="det"><div>'+
       '<div class="gal"><div class="big" id="gMain">'+big+(c.photos.length>1?'<button class="nv l" type="button" id="gPrev" aria-label="Anterior">‹</button><button class="nv r" type="button" id="gNext" aria-label="Seguinte">›</button>':'')+'</div>'+th+'</div>'+
-      (c.description?'<div class="box" style="margin-top:16px"><h3>Descrição</h3><div class="desc">'+esc(c.description)+'</div></div>':'')+'</div>'+
+      (c.description?'<div class="box" style="margin-top:16px"><h3>Descrição</h3><div class="desc notranslate" data-no-i18n>'+esc(c.description).replace(/\n/g,'<br>')+'</div></div>':'')+'</div>'+
       '<div style="display:grid;gap:16px"><div class="box"><h1>'+esc(c.brand+' '+c.model)+'</h1>'+(c.version?'<div class="sub">'+esc(c.version)+'</div>':'')+'<div class="price">'+eur(c.price)+'</div>'+
       '<div class="specs">'+sp.map(function(s){return '<div><small>'+esc(s[0])+'</small><b>'+esc(s[1])+'</b></div>'}).join('')+'</div>'+
       '<div class="stand"><div class="av">'+esc(mono(c.stand.name))+'</div><div><b>'+esc(c.stand.name)+'</b><br><span style="color:var(--muted);font-size:13px">'+esc(c.stand.city||'Portugal')+'</span><br><a href="/carros.html?stand='+esc(c.stand.id)+'" data-stand="'+esc(c.stand.id)+'">Ver '+c.stand.ads+(c.stand.ads===1?' anúncio deste stand':' anúncios deste stand')+'</a></div></div>'+
