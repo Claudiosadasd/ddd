@@ -744,6 +744,7 @@ body.mob .pwr span{display:none}
         <div class="alt"><button type="button" data-auth-tab="register">Criar conta</button></div>
         <a class="btn btn-ghost app-hide" href="https://nexora-auto.com/downloads/nexora.apk" download="Nexora.apk" style="display:block;text-align:center;margin-top:12px;text-decoration:none">⬇ Descarregar app Android (APK)</a>
         <a class="btn btn-ghost app-hide" href="parcerias.html" target="_blank" rel="noopener" style="display:block;text-align:center;margin-top:8px;text-decoration:none">🤝 Parcerias e descontos para stands</a>
+        <a class="btn btn-ghost app-hide" href="carros.html" style="display:block;text-align:center;margin-top:8px;text-decoration:none">🚗 Procurar carros em stands (stand virtual)</a>
         <a class="btn btn-ghost app-hide" href="software-para-stands.html" style="display:block;text-align:center;margin-top:8px;text-decoration:none">ℹ️ Como funciona e perguntas frequentes</a>
       </form>
 
@@ -899,6 +900,18 @@ body.mob .pwr span{display:none}
           <thead><tr><th>Viatura</th><th class="num">Preço</th><th>Estado</th><th class="num">Marketplace</th></tr></thead>
           <tbody id="mkMine"></tbody>
         </table></div></div>
+      </div>
+      <div class="panel" style="margin-top:18px" id="pubPanel">
+        <div class="panel-head"><h3>Stand virtual público</h3><span><a href="/carros.html" target="_blank" rel="noopener">Ver a página pública ↗</a></span></div>
+        <div class="field-note" style="margin-bottom:12px">Mostre viaturas do seu parque a clientes de fora da Nexora em <b>nexora-auto.com/carros.html</b>. A matrícula nunca é mostrada e o seu telefone só aparece quando o cliente carrega em «Ver telefone». Os pedidos dos clientes chegam aqui.</div>
+        <div class="table-wrap"><div class="t-scroll"><table>
+          <thead><tr><th>Viatura</th><th class="num">Fotos</th><th>Estado</th><th class="num">Público</th></tr></thead>
+          <tbody id="pubMine"></tbody>
+        </table></div></div>
+      </div>
+      <div class="panel" style="margin-top:18px" id="pubLeadsPanel">
+        <div class="panel-head"><h3>Pedidos de clientes</h3><span id="pubLeadCnt"></span></div>
+        <div id="pubLeads" style="display:grid;gap:10px"></div>
       </div>
     </section>
 
@@ -2368,7 +2381,7 @@ function mkCloudLoad(force){
   if(MKC.loading||(MKC.loaded&&!force))return;MKC.loading=true;
   mkEnsureStand().then(function(){return sbAuth('/rest/v1/listings?select=*,stands(name,city,phone)&order=created_at.desc&limit=500',{method:'GET'})}).then(function(r){
     MKC.loading=false;if(!r.ok){toast('Não foi possível carregar o marketplace.','err');return}
-    MKC.items=r.j.map(function(l){var st=l.stands||{};return {id:l.id,own:l.stand_id===MKC.stand,stand:st.name||'Stand',city:st.city||'',phone:st.phone||'',brand:l.brand,model:l.model,version:l.version||'',plate:l.plate||'',year:l.year,km:l.km,fuel:l.fuel||'',color:l.color||'',notes:l.notes||'',price:Math.round((l.price_cents||0)/100),at:new Date(l.created_at).getTime(),days:Math.max(0,Math.floor((Date.now()-new Date(l.created_at).getTime())/864e5)),vref:l.vehicle_ref,sid:l.stand_id}});
+    MKC.items=r.j.map(function(l){var st=l.stands||{};return {id:l.id,own:l.stand_id===MKC.stand,stand:st.name||'Stand',city:st.city||'',phone:st.phone||'',brand:l.brand,model:l.model,version:l.version||'',plate:l.plate||'',year:l.year,km:l.km,fuel:l.fuel||'',color:l.color||'',notes:l.notes||'',price:Math.round((l.price_cents||0)/100),at:new Date(l.created_at).getTime(),days:Math.max(0,Math.floor((Date.now()-new Date(l.created_at).getTime())/864e5)),vref:l.vehicle_ref,sid:l.stand_id,pub:!!l.is_public,desc:l.description||''}});
     MKC.loaded=true;if((location.hash||'')==='#marketplace')renderMarketplace();
   }).catch(function(){MKC.loading=false;toast('Sem ligação ao servidor.','err')});
 }
@@ -2489,6 +2502,120 @@ function mkDeleteC(id){
     });
   },'Apagar');
 }
+
+/* ---- Stand virtual público (carros.html): publicar viaturas com fotografias + receber pedidos de clientes ---- */
+var PUB={leads:[],loaded:false,loading:false,busy:false,warned:false};
+function pubIsCloud(){return isCloud()}
+function pubVehPhotos(v){return STORE.files.filter(function(f){return f.ownerType==='vehicle'&&f.ownerId===v.id&&f.cat==='Foto'}).sort(function(a,b){return (a.id===v.coverFileId?-1:0)-(b.id===v.coverFileId?-1:0)||(a.at||0)-(b.at||0)})}
+function pubShrink(blob,side,maxBytes,q){
+  return new Promise(function(res){
+    var url=URL.createObjectURL(blob),img=new Image();
+    img.onload=function(){
+      try{
+        var k=Math.min(1,side/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.width*k));c.height=Math.max(1,Math.round(img.height*k));
+        var g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
+        (function tryQ(qq){c.toBlob(function(b){if(!b){res(null);return}if(b.size>maxBytes&&qq>0.4){tryQ(qq-0.1);return}if(b.size>maxBytes){res(null);return}var fr=new FileReader();fr.onload=function(){res(String(fr.result).split(',')[1]||null)};fr.onerror=function(){res(null)};fr.readAsDataURL(b)},'image/jpeg',qq)})(q);
+      }catch(e){URL.revokeObjectURL(url);res(null)}
+    };
+    img.onerror=function(){URL.revokeObjectURL(url);res(null)};img.src=url;
+  });
+}
+function pubUploadPhotos(listingId,v){
+  var fl=pubVehPhotos(v).filter(function(f){return IMG_EXT.indexOf(fileExt(f.name))>-1}).slice(0,10),done=0,skipped=0;
+  return sbAuth('/rest/v1/listing_photos?select=id&listing_id=eq.'+encodeURIComponent(listingId),{method:'GET'}).then(function(r){
+    var old=(r.ok&&r.j)||[];return Promise.all(old.map(function(p){return sbAuth('/functions/v1/public-photo-del',{body:{id:p.id}})}));
+  }).then(function(){
+    var chain=Promise.resolve();
+    fl.forEach(function(f,i){chain=chain.then(function(){
+      return blobGet(f.id).then(function(b){if(!b){skipped++;return}return pubShrink(b,1280,370*1024,.82).then(function(main){return pubShrink(b,480,64*1024,.72).then(function(th){
+        if(!main||!th){skipped++;return}
+        return sbAuth('/functions/v1/public-photo-add',{body:{listing_id:listingId,main:main,thumb:th,ord:i}}).then(function(r){if(r.ok)done++;else skipped++});
+      })})});
+    })});
+    return chain;
+  }).then(function(){return {done:done,skipped:skipped}});
+}
+function pubEnsureListing(v,desc){
+  return mkEnsureStand().then(function(sid){
+    if(!sid)throw new Error('Conta sem stand associado.');
+    var org=STORE.org||{};
+    return sbAuth('/rest/v1/stands?id=eq.'+sid,{method:'PATCH',body:{name:org.name||CUR_ACC.stand,city:org.city||null,phone:org.phone||null}}).then(function(){
+      return sbAuth('/rest/v1/listings?select=id&stand_id=eq.'+sid+'&vehicle_ref=eq.'+encodeURIComponent(v.id),{method:'GET'});
+    }).then(function(r){
+      var row={brand:v.brand,model:v.model,version:v.version||null,plate:v.plate||null,year:v.year,km:v.km,fuel:v.fuel||null,color:v.color||null,price_cents:v.askingCents||0,description:desc||null};
+      if(r.ok&&r.j&&r.j[0])return sbAuth('/rest/v1/listings?id=eq.'+r.j[0].id,{method:'PATCH',prefer:'return=representation',body:row}).then(function(x){return x.ok&&x.j&&x.j[0]?x.j[0].id:r.j[0].id});
+      return sbAuth('/rest/v1/listings',{method:'POST',prefer:'return=representation',body:Object.assign({stand_id:sid,vehicle_ref:v.id},row)}).then(function(x){if(!x.ok||!x.j||!x.j[0])throw new Error('Não foi possível criar o anúncio.');return x.j[0].id});
+    });
+  });
+}
+function pubOpen(vid){
+  var v=STORE.vehicles.find(function(x){return x.id===vid});if(!v)return;
+  if(!isAdmin()){toast('Sem permissão com o perfil Vendedor.','err');return}
+  if(!pubIsCloud()){toast('O stand virtual público precisa de uma conta com sincronização na nuvem.','warn');return}
+  var it=MKC.items.find(function(x){return x.own&&x.vref===v.id}),np=pubVehPhotos(v).filter(function(f){return IMG_EXT.indexOf(fileExt(f.name))>-1}).length;
+  var org=STORE.org||{};
+  document.getElementById('modalRoot').innerHTML='<div class="modal-backdrop" id="modalBackdrop"><div role="dialog" aria-modal="true" class="modal" style="max-width:520px"><div class="modal-head"><div><span>STAND VIRTUAL PÚBLICO</span><h2>'+escapeHtml(v.brand+' '+v.model)+'</h2></div><button id="modalClose" aria-label="Fechar">×</button></div>'+
+   '<div class="field"><label for="pubDesc">Descrição para os clientes</label><textarea id="pubDesc" maxlength="1200" rows="6" style="width:100%;font:inherit;padding:10px 11px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)" placeholder="Estado, revisões, garantia, extras, condições de retoma…">'+escapeHtml((it&&(it.desc||it.notes))||v.notes||'')+'</textarea></div>'+
+   '<div class="field-note" style="margin-top:10px">'+(np?'Serão enviadas até 10 fotografias ('+np+' disponíveis), a capa primeiro.':'<b>Esta viatura ainda não tem fotografias.</b> Adicione fotografias na ficha da viatura para o anúncio ficar muito mais atrativo.')+'</div>'+
+   '<div class="field-note" style="margin-top:6px">Ficará visível a qualquer pessoa. Mostramos marca, modelo, ano, km, combustível, cor, preço, nome e cidade do stand'+(org.phone?'':' (<b>sem telefone: defina-o nos dados do stand</b>)')+'. Nunca mostramos a matrícula.</div>'+
+   '<div class="modal-actions" style="margin-top:16px"><button type="button" class="btn btn-ghost" id="modalCancel">Cancelar</button><button type="button" class="btn btn-primary" id="pubGo">'+(it&&it.pub?'Atualizar anúncio':'Publicar')+'</button></div></div></div>';
+  var cl=function(){document.getElementById('modalRoot').innerHTML=''};
+  document.getElementById('modalClose').onclick=cl;document.getElementById('modalCancel').onclick=cl;
+  document.getElementById('pubGo').onclick=function(){
+    if(PUB.busy)return;PUB.busy=true;var b=this;b.disabled=true;b.textContent='A enviar…';
+    var desc=document.getElementById('pubDesc').value.trim().slice(0,1200),lid;
+    pubEnsureListing(v,desc).then(function(id){lid=id;v.published=true;return pubUploadPhotos(id,v)}).then(function(r){
+      return sbAuth('/rest/v1/listings?id=eq.'+encodeURIComponent(lid),{method:'PATCH',prefer:'return=representation',body:{is_public:true}}).then(function(x){
+        if(!x.ok||!x.j||!x.j.length)throw new Error('Não foi possível publicar.');
+        audit('Publicou no stand virtual público: '+v.brand+' '+v.model);save();renderAll();mkCloudLoad(true);cl();
+        toast('Publicado no stand virtual'+(r.done?' com '+r.done+' foto'+(r.done===1?'':'s'):'')+(r.skipped?' ('+r.skipped+' não puderam ser enviadas)':'')+'.','ok');
+      });
+    }).catch(function(e){toast((e&&e.message)||'Falha ao publicar.','err');b.disabled=false;b.textContent='Publicar'}).then(function(){PUB.busy=false});
+  };
+}
+function pubUnpublish(vid){
+  var it=MKC.items.find(function(x){return x.own&&x.vref===vid});if(!it)return;
+  sbAuth('/rest/v1/listings?id=eq.'+encodeURIComponent(it.id),{method:'PATCH',prefer:'return=representation',body:{is_public:false}}).then(function(r){
+    if(!r.ok||!r.j||!r.j.length){toast('Não foi possível retirar.','err');return}
+    audit('Retirou do stand virtual público: '+it.brand+' '+it.model);save();mkCloudLoad(true);toast('Retirado do stand virtual público. Continua no marketplace entre stands.','ok');
+  });
+}
+function pubLeadsLoad(force){
+  if(!pubIsCloud()||PUB.loading||(PUB.loaded&&!force))return;PUB.loading=true;
+  sbAuth('/rest/v1/public_contacts?select=*&order=created_at.desc&limit=100',{method:'GET'}).then(function(r){
+    PUB.loading=false;if(!r.ok)return;PUB.leads=r.j||[];PUB.loaded=true;
+    var n=PUB.leads.filter(function(x){return !x.read_at}).length;
+    if(n&&!PUB.warned){PUB.warned=true;toast('Tem '+n+(n===1?' pedido novo':' pedidos novos')+' de clientes do stand virtual.','ok')}
+    if((location.hash||'')==='#marketplace')renderPublic();
+  }).catch(function(){PUB.loading=false});
+}
+function renderPublic(){
+  var body=document.getElementById('pubMine');if(!body)return;
+  var cloud=pubIsCloud();
+  body.innerHTML=STORE.vehicles.map(function(v){
+    var ok=v.status==='Disponível',it=MKC.items.find(function(x){return x.own&&x.vref===v.id}),pub=!!(it&&it.pub),np=pubVehPhotos(v).filter(function(f){return IMG_EXT.indexOf(fileExt(f.name))>-1}).length;
+    var act=!ok?'<span class="cell-sub">Só viaturas disponíveis</span>':!cloud?'<span class="cell-sub">Requer conta na nuvem</span>':(pub?'<button class="btn btn-ghost" type="button" data-pub-open="'+escapeHtml(v.id)+'">Atualizar</button> <button class="btn btn-ghost" type="button" data-pub-off="'+escapeHtml(v.id)+'">Retirar</button>':'<button class="btn btn-primary" type="button" data-pub-open="'+escapeHtml(v.id)+'">Publicar</button>');
+    return '<tr><td class="cell-primary">'+escapeHtml(v.brand)+' '+escapeHtml(v.model)+'<span class="cell-sub">'+escapeHtml(String(v.year||''))+' · '+euro(v.askingCents)+'</span></td><td class="num">'+np+'</td><td><span class="pill '+(pub?'good':'flat')+'">'+(pub?'Público':'Não público')+'</span></td><td class="num">'+act+'</td></tr>';
+  }).join('')||'<tr><td colspan="4"><div class="table-empty">Sem viaturas no parque.</div></td></tr>';
+  var box=document.getElementById('pubLeads'),cnt=document.getElementById('pubLeadCnt');if(!box)return;
+  var un=PUB.leads.filter(function(x){return !x.read_at}).length;
+  cnt.textContent=cloud?(PUB.leads.length?PUB.leads.length+' pedidos'+(un?' · '+un+' por ler':''):''):'';
+  box.innerHTML=!cloud?'<div class="table-empty">Disponível com conta na nuvem.</div>':PUB.leads.length?PUB.leads.map(function(c){
+    var when=new Date(c.created_at).toLocaleString((window.NX_LOC||'pt-PT'),{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+    var phone=String(c.phone||'').replace(/[^\d+]/g,'');
+    return '<div style="border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:'+(c.read_at?'transparent':'var(--accent-soft)')+';display:grid;gap:4px">'+
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><b>'+escapeHtml(c.name)+'</b><span class="cell-sub">'+escapeHtml(c.vehicle||'')+' · '+escapeHtml(when)+'</span>'+(c.read_at?'':'<span class="pill good">Novo</span>')+'</div>'+
+      '<div style="white-space:pre-wrap;word-break:break-word;font-size:13.5px">'+escapeHtml(c.message)+'</div>'+
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">'+(c.email?'<a class="btn btn-ghost" href="mailto:'+escapeHtml(c.email)+'?subject='+encodeURIComponent('Re: '+(c.vehicle||'o seu pedido'))+'">✉ '+escapeHtml(c.email)+'</a>':'')+(phone?'<a class="btn btn-ghost" href="tel:'+escapeHtml(phone)+'">📞 '+escapeHtml(c.phone)+'</a>':'')+
+      (c.read_at?'':'<button class="btn btn-ghost" type="button" data-pub-read="'+escapeHtml(c.id)+'">Marcar como lido</button>')+'<button class="btn btn-ghost" type="button" data-pub-del="'+escapeHtml(c.id)+'">× Apagar</button></div></div>';
+  }).join(''):'<div class="table-empty">Ainda não recebeu pedidos de clientes.</div>';
+}
+document.addEventListener('click',function(e){
+  var o=e.target.closest('[data-pub-open]');if(o){pubOpen(o.getAttribute('data-pub-open'));return}
+  var f=e.target.closest('[data-pub-off]');if(f){pubUnpublish(f.getAttribute('data-pub-off'));return}
+  var r=e.target.closest('[data-pub-read]');if(r){var id=r.getAttribute('data-pub-read');sbAuth('/rest/v1/public_contacts?id=eq.'+encodeURIComponent(id),{method:'PATCH',prefer:'return=representation',body:{read_at:new Date().toISOString()}}).then(function(x){if(x.ok&&x.j&&x.j.length){var c=PUB.leads.find(function(y){return y.id===id});if(c)c.read_at=x.j[0].read_at;renderPublic()}});return}
+  var d=e.target.closest('[data-pub-del]');if(d){var did=d.getAttribute('data-pub-del');askConfirm('Apagar este pedido de cliente?',function(){sbAuth('/rest/v1/public_contacts?id=eq.'+encodeURIComponent(did),{method:'DELETE',prefer:'return=representation'}).then(function(x){if(x.ok){PUB.leads=PUB.leads.filter(function(y){return y.id!==did});renderPublic()}else toast('Não foi possível apagar.','err')})},'Apagar');return}
+});
 function mkItems(){
   if(isCloud()){mkCloudLoad();return MKC.items.slice()}
   var sh=shSyncMine(),k=myKey();
@@ -2520,6 +2647,7 @@ function renderMarketplace(){
       '<td class="num">'+(ok?'<button class="btn '+(v.published?'btn-ghost':'btn-primary')+'" type="button" data-mk-pub="'+escapeHtml(v.id)+'">'+(v.published?'Retirar':'Publicar')+'</button>':'<span class="cell-sub">Só viaturas disponíveis</span>')+'</td></tr>';
   }).join('')||'<tr><td colspan="4"><div class="table-empty">Sem viaturas no parque.</div></td></tr>';
   renderChats();
+  renderPublic();if(cloud)pubLeadsLoad();
 }
 document.addEventListener('click',function(e){
   var g=e.target.closest('[data-goto]');if(g){location.hash='#'+g.getAttribute('data-goto');return;}

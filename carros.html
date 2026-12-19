@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0B1630">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'none'; connect-src 'self' https://api.country.is https://get.geojs.io">
+<script src="/i18n.js"></script>
+<title>Carros usados e seminovos em stands de Portugal · NEXORA AUTO</title>
+<meta name="description" content="Stand virtual da NEXORA AUTO: procure carros usados e seminovos de stands automóveis portugueses, filtre por marca, preço, ano e quilómetros e contacte diretamente o stand.">
+<link rel="canonical" href="https://nexora-auto.com/carros.html">
+<meta property="og:type" content="website"><meta property="og:locale" content="pt_PT"><meta property="og:title" content="Carros usados e seminovos em stands de Portugal · NEXORA AUTO"><meta property="og:description" content="Procure carros de stands automóveis portugueses e contacte diretamente o stand.">
+<meta property="og:url" content="https://nexora-auto.com/carros.html"><meta property="og:image" content="https://nexora-auto.com/icon-512.png">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<style>
+:root{--bg:#F2EFE8;--card:#fff;--ink:#0B1630;--muted:#5b6578;--faint:#8a94a8;--line:#e3ded3;--accent:#2a56e0;--accent-ink:#1d3fae;--accent-soft:#e8edfd;--sig:#FF6A2B;--navy:#0B1630;--navy2:#142041;--good:#187a53;--bad:#b4281f;--r:14px;--sans:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;--display:"Space Grotesk",Inter,system-ui,sans-serif}
+@media(prefers-color-scheme:dark){:root{--bg:#0B1630;--card:#142041;--ink:#e8edf6;--muted:#9aa7bd;--faint:#6f7d97;--line:#26335C;--accent:#5b8def;--accent-ink:#8fb0ff;--accent-soft:#1c2c5c;--good:#4fd1a0;--bad:#ff8a80}}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--display);letter-spacing:-.02em;margin:0;text-wrap:balance}
+a{color:inherit}button,input,select,textarea{font:inherit;color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+.top{background:var(--navy);color:#fff;position:sticky;top:0;z-index:30;border-bottom:1px solid #26335C}
+.top .wrap{display:flex;align-items:center;gap:16px;height:60px}
+.top img{height:26px;width:auto;filter:brightness(0) invert(1);display:block}
+.top .sp{flex:1}
+.top a.nav{color:#c9d3ea;text-decoration:none;font-weight:600;font-size:13.5px;padding:8px 12px;border-radius:9px}
+.top a.nav:hover{background:#142041;color:#fff}
+.top a.cta{background:var(--sig);color:#fff;text-decoration:none;font-weight:700;font-size:13.5px;padding:9px 14px;border-radius:10px}
+.hero{background:linear-gradient(180deg,var(--navy) 0,var(--navy2) 100%);color:#fff;padding:34px 0 34px}
+.hero small{color:var(--sig);font-weight:800;letter-spacing:.14em;font-size:12px}
+.hero h1{font-size:clamp(28px,5vw,46px);margin:8px 0 6px;line-height:1.1}
+.hero p{margin:0;color:#b8c4de;max-width:640px}
+.search{margin-top:22px;background:var(--card);color:var(--ink);border-radius:16px;padding:12px;display:grid;grid-template-columns:1.4fr 1fr 1fr auto;gap:10px;box-shadow:0 18px 40px rgba(0,0,0,.28)}
+.search label{display:block;font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;margin:0 0 4px 2px}
+.f,.search select,.search input{width:100%;height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 12px;outline:none}
+.f:focus,.search select:focus,.search input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;border:0;border-radius:10px;padding:0 18px;font-weight:700;cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn.p{background:var(--accent);color:#fff}.btn.p:hover{background:var(--accent-ink)}
+.btn.o{background:var(--sig);color:#fff}
+.btn.g{background:transparent;border:1px solid var(--line);color:var(--ink)}.btn.g:hover{border-color:var(--accent)}
+.btn[disabled]{opacity:.6;cursor:default}
+.main{display:grid;grid-template-columns:270px 1fr;gap:22px;margin-top:24px;padding-bottom:50px;align-items:start}
+.side{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;position:sticky;top:76px;max-height:calc(100vh - 92px);overflow:auto;display:grid;gap:12px}
+.side h3{font-size:15px}
+.side .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.side label{display:block;font-size:11.5px;font-weight:700;color:var(--muted);margin:0 0 4px 2px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--bg);border-radius:99px;padding:5px 11px;font-size:12.5px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 14px;color:var(--ink)}
+.bar b{font-family:var(--display);font-size:18px}.bar .sp{flex:1}
+.bar select{height:38px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;text-decoration:none;display:flex;flex-direction:column;transition:transform .15s,box-shadow .15s}
+.card:hover{transform:translateY(-3px);box-shadow:0 14px 30px rgba(11,22,48,.14)}
+.ph{aspect-ratio:3/2;background:linear-gradient(135deg,#27407f,#0B1630);position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.ph img.cv{width:100%;height:100%;object-fit:cover;display:block}
+.ph .lg{width:46%;height:46%;object-fit:contain;filter:drop-shadow(0 4px 10px rgba(0,0,0,.35));background:#fff;border-radius:18px;padding:12px}
+.ph .mono{color:#fff;font:800 34px var(--display);opacity:.9}
+.ph .cnt{position:absolute;left:8px;bottom:8px;background:rgba(11,22,48,.78);color:#fff;font-size:11.5px;font-weight:700;border-radius:99px;padding:3px 9px}
+.cb{padding:12px 14px 14px;display:grid;gap:3px;flex:1}
+.cb .t{font-weight:750;font-family:var(--display);font-size:16px;line-height:1.25}
+.cb .v{color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cb .s{color:var(--muted);font-size:12.5px;margin-top:4px}
+.cb .pr{font:800 21px var(--display);margin-top:6px}
+.cb .st{font-size:12px;color:var(--faint);margin-top:4px}
+.empty{background:var(--card);border:1px dashed var(--line);border-radius:var(--r);padding:44px 20px;text-align:center;color:var(--muted)}
+.pg{display:flex;gap:6px;justify-content:center;margin-top:22px;flex-wrap:wrap}
+.pg button{min-width:40px;height:40px;border:1px solid var(--line);background:var(--card);border-radius:10px;cursor:pointer;font-weight:650}
+.pg button[aria-current=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.pg button[disabled]{opacity:.5;cursor:default}
+.crumb{margin:22px 0 14px;font-size:13px}.crumb a{color:var(--accent);text-decoration:none;font-weight:650}
+.det{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:22px;align-items:start;padding-bottom:50px}
+.gal{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.gal .big{aspect-ratio:3/2;background:linear-gradient(135deg,#27407f,#0B1630);display:flex;align-items:center;justify-content:center;cursor:zoom-in;position:relative}
+.gal .big img.cv{width:100%;height:100%;object-fit:contain;background:#0B1630;display:block}
+.gal .big .lg{width:30%;background:#fff;border-radius:24px;padding:18px}
+.gal .nv{position:absolute;top:50%;transform:translateY(-50%);width:42px;height:42px;border-radius:50%;border:0;background:rgba(11,22,48,.7);color:#fff;font-size:22px;cursor:pointer}
+.gal .nv.l{left:10px}.gal .nv.r{right:10px}
+.th{display:flex;gap:8px;padding:10px;overflow-x:auto}
+.th button{flex:0 0 84px;height:58px;padding:0;border:2px solid transparent;border-radius:9px;overflow:hidden;cursor:pointer;background:var(--bg)}
+.th button[aria-current=true]{border-color:var(--accent)}
+.th img{width:100%;height:100%;object-fit:cover;display:block}
+.box{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;display:grid;gap:12px}
+.box h1{font-size:25px;line-height:1.2}.box .sub{color:var(--muted);margin-top:-6px}
+.price{font:800 34px var(--display)}
+.specs{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.specs div{background:var(--bg);border-radius:10px;padding:9px 12px}.specs small{display:block;color:var(--muted);font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}.specs b{font-size:15px}
+.desc{white-space:pre-wrap;word-break:break-word;color:var(--ink)}
+.stand{display:flex;gap:12px;align-items:center}
+.stand .av{width:46px;height:46px;border-radius:12px;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;font:800 17px var(--display)}
+.stand a{color:var(--accent);font-weight:650;text-decoration:none;font-size:13px}
+form.ct{display:grid;gap:10px}
+form.ct input,form.ct textarea{width:100%;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px;outline:none}
+form.ct textarea{min-height:104px;resize:vertical}
+form.ct .hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+.cons{display:flex;gap:9px;font-size:12.5px;color:var(--muted);align-items:flex-start}.cons input{width:auto!important;flex:0 0 auto;margin-top:3px}
+.msg{padding:10px 12px;border-radius:10px;font-size:13.5px}.msg.ok{background:#e1f5ec;color:#115c3e}.msg.er{background:#fde8e6;color:#8f1d15}
+@media(prefers-color-scheme:dark){.msg.ok{background:#12382c;color:#8ee6c1}.msg.er{background:#3b1a17;color:#ffb4ac}}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.lb{position:fixed;inset:0;background:rgba(5,10,24,.94);z-index:60;display:none;align-items:center;justify-content:center}
+.lb.on{display:flex}.lb img{max-width:96vw;max-height:90vh;object-fit:contain}
+.lb button{position:absolute;border:0;background:rgba(255,255,255,.14);color:#fff;border-radius:50%;width:46px;height:46px;font-size:24px;cursor:pointer}
+.lb .x{top:14px;right:14px}.lb .l{left:14px;top:50%}.lb .r{right:14px;top:50%}
+.foot{border-top:1px solid var(--line);color:var(--muted);font-size:13px;padding:22px 0 36px}
+.foot .wrap{display:flex;gap:14px;flex-wrap:wrap;justify-content:space-between}
+.foot a{color:var(--accent);text-decoration:none}
+.sk{background:linear-gradient(90deg,var(--line),transparent,var(--line));background-size:200% 100%;animation:sk 1.2s infinite;border-radius:var(--r);height:270px}
+@keyframes sk{to{background-position:-200% 0}}
+.fbtn{display:none}
+@media(max-width:900px){
+ .main{grid-template-columns:1fr}.side{position:static;display:none}.side.on{display:grid}.fbtn{display:inline-flex}
+ .search{grid-template-columns:1fr 1fr}.search .btn{grid-column:1/-1}
+ .det{grid-template-columns:1fr}
+ .top .nav.hide{display:none}
+}
+@media(max-width:520px){.lg2,label[for=sSort]{display:none}.top .cta{padding:8px 12px}.search{grid-template-columns:1fr}.grid{grid-template-columns:1fr 1fr;gap:10px}.cb{padding:10px}.cb .t{font-size:14px}.cb .pr{font-size:17px}.specs{grid-template-columns:1fr 1fr}.price{font-size:28px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a href="/carros.html" aria-label="NEXORA AUTO"><img src="/nexora-logo-hd.svg" alt="NEXORA AUTO" width="136" height="26"></a>
+  <span class="sp"></span>
+  <span id="nxLangMount"></span>
+  <a class="nav hide" href="/software-para-stands.html">Software para stands</a>
+  <a class="cta" href="/#marketplace"><span class="lg2">Sou stand: </span>anunciar</a>
+</div></header>
+
+<section class="hero" id="heroSec"><div class="wrap">
+  <small>STAND VIRTUAL</small>
+  <h1>Encontre o seu próximo carro em stands de Portugal</h1>
+  <p>Anúncios de stands automóveis verificados. Fale diretamente com o stand, sem intermediários.</p>
+  <form class="search" id="qs" role="search">
+    <div><label for="qQ">Pesquisa</label><input id="qQ" type="search" placeholder="Marca, modelo, stand ou cidade" maxlength="60" autocomplete="off"></div>
+    <div><label for="qB">Marca</label><select id="qB"><option value="">Todas as marcas</option></select></div>
+    <div><label for="qM">Preço até</label><select id="qM"><option value="">Qualquer preço</option><option>5000</option><option>10000</option><option>15000</option><option>20000</option><option>30000</option><option>50000</option><option>80000</option></select></div>
+    <button class="btn o" type="submit">Pesquisar</button>
+  </form>
+</div></section>
+
+<div class="wrap" id="listView">
+  <div class="main">
+    <aside class="side" id="side" aria-label="Filtros">
+      <h3>Filtros</h3>
+      <div><label for="fB">Marca</label><select class="f" id="fB"><option value="">Todas</option></select></div>
+      <div><label for="fC">Localização</label><select class="f" id="fC"><option value="">Todo o país</option></select></div>
+      <div><label>Combustível</label><div class="chips" id="fF"></div></div>
+      <div class="row2"><div><label for="fMin">Preço mín. (€)</label><input class="f" id="fMin" type="number" inputmode="numeric" min="0" step="500"></div><div><label for="fMax">Preço máx. (€)</label><input class="f" id="fMax" type="number" inputmode="numeric" min="0" step="500"></div></div>
+      <div class="row2"><div><label for="fY">Ano desde</label><input class="f" id="fY" type="number" inputmode="numeric" min="1950" max="2100"></div><div><label for="fK">Km até</label><input class="f" id="fK" type="number" inputmode="numeric" min="0" step="5000"></div></div>
+      <button class="btn g" id="fClear" type="button">Limpar filtros</button>
+    </aside>
+    <section>
+      <div class="bar"><b id="cnt">A carregar…</b><span class="sp"></span>
+        <button class="btn g fbtn" id="fToggle" type="button" style="height:38px">Filtros</button>
+        <label for="sSort" style="font-size:13px;color:var(--muted)">Ordenar</label>
+        <select id="sSort"><option value="recent">Mais recentes</option><option value="asc">Preço: menor primeiro</option><option value="desc">Preço: maior primeiro</option><option value="km">Menos quilómetros</option><option value="year">Mais novos</option></select>
+      </div>
+      <div class="grid" id="grid" aria-live="polite"></div>
+      <nav class="pg" id="pg" aria-label="Páginas"></nav>
+    </section>
+  </div>
+</div>
+
+<div class="wrap" id="detView" style="display:none"></div>
+
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Fotografias"><button class="x" id="lbX" aria-label="Fechar">×</button><button class="l" id="lbL" aria-label="Anterior">‹</button><img id="lbI" alt=""><button class="r" id="lbR" aria-label="Seguinte">›</button></div>
+
+<footer class="foot"><div class="wrap"><span>© NEXORA AUTO · Os anúncios são publicados e da responsabilidade de cada stand. Preços e disponibilidade a confirmar com o stand.</span><span><a href="/">Software de gestão para stands</a> · <a href="/avaliar.html">Avalie o seu carro</a></span></div></footer>
+<script src="/carros.js"></script>
+</body>
+</html>
